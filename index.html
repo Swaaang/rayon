@@ -220,6 +220,14 @@ textarea.inp{height:auto;min-height:90px;padding:10px 12px;line-height:1.45}
 .st-th{position:relative;flex:none;width:58px;height:58px;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--surface-2);padding:0;cursor:pointer;display:grid;place-items:center;font-size:24px;color:var(--accent);font-weight:800}
 .st-th img{width:100%;height:100%;object-fit:cover} .st-th.on{border-color:var(--accent)} .st-th i{position:absolute;left:4px;top:3px;font-style:normal;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .st-hint{font-size:12px;color:var(--muted);margin-top:6px}
+/* relevé vinted + plan */
+.vt{color:var(--muted)} .vt-list{display:grid;gap:8px} .vt-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.vt-row img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none} .vt-mid{flex:1;min-width:0} .vt-mid b{display:block;font-size:14px} .vt-mid small{color:var(--muted);font-size:12px} .vt-mid i{font-style:normal;color:var(--muted)} .vt-mid i.pos,.pos{color:var(--good)}
+.vt-row.nomatch{border-style:dashed;background:var(--surface-2)}
+.plan-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)} .plan-row .item{flex:1;min-width:0;padding:4px 0;background:none;border:0;text-align:left;display:flex;gap:10px;align-items:center;cursor:pointer;color:inherit;font:inherit}
+.plan-row .mid{min-width:0} .plan-row .t1{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .plan-row .t2{font-size:12px;color:var(--muted);white-space:normal;line-height:1.3}
+.plan-cta{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--accent-soft);border:1px solid transparent;border-radius:12px;padding:10px;margin:6px 0;cursor:pointer;font:inherit;color:inherit} .plan-cta .mi{width:36px;height:36px;border-radius:10px;background:var(--surface);display:grid;place-items:center;font-size:18px;flex:none} .plan-cta b{display:block;font-size:14px} .plan-cta small{color:var(--muted);font-size:12px}
+.pk-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;font:inherit;color:inherit;cursor:pointer}
 /* projection */
 .proj{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
 .proj .pc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
@@ -1297,8 +1305,6 @@ function alerts(s){
   const S=db.settings, out=[];
   db.lots.filter(l=>l.statut==="En route").forEach(l=>out.push({k:"info",ic:"📦",t:`Réceptionner ${l.ref}`,d:`${l.fournisseur} · en route`,act:"receive",id:l.id}));
   db.lots.filter(l=>l.statut==="Reçu"&&num(l.pieces)>0&&lotArts(l).length<num(l.pieces)).forEach(l=>out.push({k:"warn",ic:"✏️",t:`${num(l.pieces)-lotArts(l).length} à saisir`,d:`${l.ref} · ${l.fournisseur}`,act:"rafale",id:l.id}));
-  const old=db.articles.filter(a=>a.statut==="En ligne"&&daysOnline(a)>=S.alerteJours);
-  if(old.length) out.push({k:"warn",ic:"📉",t:`${old.length} à republier`,d:`en ligne depuis ${S.alerteJours} j+, tape 🔁`,act:"filter",id:"old"});
   const stock=db.articles.filter(a=>a.statut==="En stock");
   if(stock.length) out.push({k:"info",ic:"🚀",t:`${stock.length} à publier`,d:"pas encore en ligne",act:"filter",id:"En stock"});
   const resv=db.articles.filter(a=>a.statut==="Réservé"); if(resv.length) out.push({k:"info",ic:"🤝",t:`${resv.length} réservé${resv.length>1?"s":""}`,d:"à confirmer vendu",act:"filter",id:"Réservé"});
@@ -1353,10 +1359,14 @@ function genAnnonce(a,ton,seed){
   const SYN={"Chemise":"chemise manches longues","Sweat":"sweatshirt col rond crewneck","Hoodie":"sweat à capuche hoodie","Pull":"pull maille knit","Gilet / Zip":"gilet zippé","Cardigan":"gilet cardigan","T-shirt":"tee shirt tshirt","Polo":"polo manches courtes","Veste":"veste jacket","Blouson":"blouson bomber","Veste en jean":"veste en jean denim jacket","Veste en cuir":"veste cuir perfecto","Doudoune":"doudoune puffer","Parka":"parka manteau","Manteau":"manteau coat","Trench":"trench imperméable","Blazer":"veste de costume blazer","Costume":"costume suit","Jean":"jean denim","Pantalon":"pantalon","Chino":"chino pantalon","Jogging":"jogging survêtement pantalon de sport","Short":"short bermuda","Baskets":"baskets sneakers","Running":"running chaussures de sport","Chaussures de ville":"chaussures de ville derbies","Mocassins":"mocassins loafers","Bottes / Bottines":"bottes bottines boots","Sac à dos":"sac à dos backpack","Sac banane":"sac banane bum bag","Cravate":"cravate soie","Montre":"montre watch","Lunettes de soleil":"lunettes de soleil sunglasses","Maillot de foot":"maillot football jersey"};
   const kw=[...new Set([typeL,marque,modele,SYN[type]||"",coul,a.matiere?a.matiere.toLowerCase():"",a.taille?"taille "+a.taille:"",fit,det.includes("Vintage")?"vintage":"",a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme",br?br.style:""].filter(Boolean).join(" ").toLowerCase().split(/\s+/))].join(" ");
   const L=[];
+  // phrase de recherche : les mots que tapent les acheteurs, dans une vraie phrase
+  const genreW=a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme";
+  const synW=(SYN[type]||typeL).split(" ").filter(w=>w!==typeL&&!typeL.includes(w));
+  const kwLine=cap([typeL,...synW,genreW,marque,modele].filter(Boolean).join(" "))+`${coul?", "+coul:""}${a.matiere?", "+a.matiere.toLowerCase():""}${fitL?", "+fitL:""}${det.includes("Vintage")?", vintage":""}${br&&br.style?", style "+br.style:""}.`;
   const line1=`${cap(nom)}${coul?" "+coul:""}${a.taille?", taille "+a.taille:""}${fitL?", "+fitL:""}. ${cap(etatTxt)}${defaut?", "+defaut:", aucun défaut"}.${anchor?" "+cap(anchor)+".":""}`;
   if(ton==="pepite"){
     L.push(pick(r,["🔥 ","✨ ","💎 "])+line1);
-    const plus=[rare,season].filter(Boolean); if(plus.length) L.push(cap(plus.join(", "))+".");
+    const plus=[rare,season].filter(Boolean); L.push(kwLine+(plus.length?" "+cap(plus.join(", "))+".":""));
     L.push("");
     if(marque) L.push(`✔️ Marque : ${marque}${modele?" "+modele:""}`);
     if(a.taille) L.push(`✔️ Taille : ${a.taille}${fitL?", "+fitL:""}`);
@@ -1372,7 +1382,7 @@ function genAnnonce(a,ton,seed){
     L.push("💬 Offres raisonnables acceptées");
   } else if(ton==="clean"){
     L.push(line1);
-    const plus=[rare,season].filter(Boolean); if(plus.length) L.push(cap(plus.join(", "))+".");
+    const plus=[rare,season].filter(Boolean); L.push(kwLine+(plus.length?" "+cap(plus.join(", "))+".":""));
     L.push("");
     const f=[]; if(marque) f.push(`Marque : ${marque}${modele?" "+modele:""}`); if(a.taille) f.push(`Taille : ${a.taille}`); if(a.couleur) f.push(`Couleur : ${coul}`); if(a.matiere) f.push(`Matière : ${a.matiere.toLowerCase()}`); f.push(`État : ${etatTxt}, ${e.d}`); if(mes.length) f.push(`Mesures à plat : ${mes.join(", ")}`); if(extraDet.length) f.push(`Détails : ${extraDet.join(", ")}`); if(defaut) f.push(`À noter : ${defaut}, visible en photo`);
     L.push(...f);
@@ -1384,17 +1394,115 @@ function genAnnonce(a,ton,seed){
     if(mes.length) L.push(mes.join(", "));
     L.push("Envoi 24/48 h, "+lot);
   }
-  if(ton!=="express"){ L.push(""); L.push("Mots-clés : "+kw) }
   const tags=new Set();
   if(br) br.tags.forEach(x=>tags.add("#"+x)); else if(marque) tags.add(tagify(marque));
   tags.add("#"+t.tag); if(coul) tags.add(tagify(coul.split(" ")[0]));
   if(det.includes("Vintage")) tags.add("#vintage");
   if(t.warm&&coldSeason) tags.add("#automne");
   tags.add(a.genre==="Femme"?"#femme":"#homme");
-  const hashtags=[...tags].slice(0,ton==="express"?5:8).join(" ");
+  const hashtags=[...tags].slice(0,ton==="express"?3:5).join(" ");
   const clean=x=>x.replace(/[—–]/g,",").replace(/ ,/g,",").replace(/ {2,}/g," ").replace(/ ([.,])/g,"$1").replace(/\n{3,}/g,"\n\n");
   return {titre:clean(titre).slice(0,50),desc:clean(L.join("\n")),hashtags};
 }
+
+/* ================= Relevé Vinted : import de captures d'écran =================
+   Tesseract.js (OCR dans le navigateur) lit prix / vues / favoris de chaque vignette du profil Vinted,
+   puis on reconnaît la pièce en comparant la vignette aux photos stockées (dHash). Rien ne quitte le téléphone. */
+const VT={worker:null,loading:null,items:[],busy:false};
+function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[src="${src}"]`)) return res(); const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("load "+src)); document.head.appendChild(s) }) }
+async function vtWorker(){ if(VT.worker) return VT.worker; if(VT.loading) return VT.loading;
+  VT.loading=(async()=>{ await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"); const w=await Tesseract.createWorker("fra",1,{}); await w.setParameters({tessedit_char_whitelist:"0123456789,€vuesfavoriVndB "}); VT.worker=w; return w })();
+  return VT.loading }
+function imgFromFile(f){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(f); const im=new Image(); im.onload=()=>{URL.revokeObjectURL(u);res(im)}; im.onerror=rej; im.src=u }) }
+function imgFromSrc(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src }) }
+/* dHash 9x8 sur une zone : retourne 64 bits en hex */
+function dhash(im,sx,sy,sw,sh){ const c=document.createElement("canvas"); c.width=9; c.height=8; const g=c.getContext("2d"); g.imageSmoothingEnabled=true; g.drawImage(im,sx,sy,sw,sh,0,0,9,8); const d=g.getImageData(0,0,9,8).data; let bits=""; for(let y=0;y<8;y++){ for(let x=0;x<8;x++){ const i=(y*9+x)*4, j=i+4; const l1=d[i]*.3+d[i+1]*.59+d[i+2]*.11, l2=d[j]*.3+d[j+1]*.59+d[j+2]*.11; bits+=l1>l2?"1":"0" } } return bits }
+function hamming(a,b){ if(!a||!b||a.length!==b.length) return 64; let n=0; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) n++; return n }
+/* empreinte d'une photo d'article : carré centré (comme la vignette Vinted), sans le quart bas gauche (badge Studio) */
+function photoHash(im){ const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height; const sz=Math.min(w,h); const sx=(w-sz)/2, sy=(h-sz)/2; return dhash(im,sx,sy,sz,sz*.82) }
+async function articleHash(a){ if(a.ph) return a.ph; if(!a.photo) return null; const d=await Photos.get(a.id); if(!d) return null; try{ const im=await imgFromSrc(d); a.ph=photoHash(im); return a.ph }catch(e){ return null } }
+const VT_INT=s=>{ s=String(s||"").replace(/[Oo]/g,"0").replace(/[^\d]/g,""); return s?parseInt(s,10):0 };
+/* lit une capture : renvoie [{price,v,f,sold,tile(dataURL),hash}] */
+async function vtParseShot(file){ const im=await imgFromFile(file); const W=im.naturalWidth, H=im.naturalHeight; const w=await vtWorker();
+  const src=document.createElement("canvas"); src.width=W; src.height=H; src.getContext("2d").drawImage(im,0,0);
+  const {data}=await w.recognize(src); const words=data.words.map(x=>({t:x.text.trim(),x0:x.bbox.x0,y0:x.bbox.y0,x1:x.bbox.x1,y1:x.bbox.y1}));
+  const col=x=>x<W/2?0:1; const out=[];
+  const prices=words.filter(x=>/^\d{1,4}[,.]\d{2}$/.test(x.t)&&words.some(y=>/€/.test(y.t)&&Math.abs(y.y0-x.y0)<30&&y.x0>x.x1-5&&y.x0<x.x1+60));
+  for(const pw of prices){ const c=col(pw.x0); const inCol=y=>col(y.x0)===c;
+    const below=words.filter(y=>inCol(y)&&y.y0>pw.y1-5&&y.y0<pw.y1+W*.14);
+    const grab=(re)=>{ const kw=below.find(y=>re.test(y.t)); if(!kw) return 0; const m=kw.t.match(/^(\d+|[Oo])/); if(m) return VT_INT(m[1]); const prev=below.filter(y=>Math.abs(y.y0-kw.y0)<16&&y.x1<=kw.x0+4).sort((a,b)=>b.x1-a.x1)[0]; return prev?VT_INT(prev.t):0 };
+    const v=grab(/vues?$/i), f=grab(/favoris?$/i);
+    const sold=words.some(y=>inCol(y)&&/^vendus?$/i.test(y.t)&&y.y1<=pw.y0+5&&y.y0>pw.y0-W*.12);
+    const tw=Math.round(W*.46), tx=c===0?Math.round(W*.02):Math.round(W*.52), ty1=Math.round(pw.y0-W*.035), ty0=ty1-tw;
+    if(ty0<0) continue; // vignette coupée en haut de capture
+    const cv=document.createElement("canvas"); cv.width=cv.height=160; cv.getContext("2d").drawImage(im,tx,ty0,tw,tw,0,0,160,160);
+    out.push({price:num(pw.t),v,f,sold,tile:cv.toDataURL("image/jpeg",.7),hash:dhash(im,tx,ty0,tw,tw*.82),y:pw.y0,c}) }
+  return out }
+/* associe chaque vignette à une pièce */
+async function vtMatch(items){ const cands=db.articles.filter(a=>!isSold(a)&&a.statut!=="Invendable"); for(const a of cands) await articleHash(a);
+  const taken=new Set(); const scored=[];
+  for(const it of items){ for(const a of cands){ const d=a.ph?hamming(it.hash,a.ph):64; const pm=num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-it.price)<.01; const score=d-(pm?10:0); scored.push({it,a,d,pm,score}) } }
+  scored.sort((x,y)=>x.score-y.score);
+  for(const sc of scored){ if(sc.it.a||taken.has(sc.a.id)) continue; const ok=sc.d<=18||(sc.pm&&sc.d<=30)||(!sc.a.ph&&sc.pm&&cands.filter(x=>Math.abs(num(x.prixAffiche)-sc.it.price)<.01).length===1); if(!ok) continue; sc.it.a=sc.a; sc.it.d=sc.d; taken.add(sc.a.id) }
+  return items }
+function vtSheet(){ VT.items=[]; openSheet("Relevé Vinted",vtHTML()); }
+function vtHTML(){ const it=VT.items; const last=db.articles.map(a=>a.vt&&a.vt.d).filter(Boolean).sort().pop();
+  return `<p class="muted" style="margin:0 0 10px;font-size:14px">Fais des captures de ton profil Vinted (onglet Annonces) et importe-les ici : l'app lit prix, vues et favoris de chaque pièce et les reconnaît sur la photo. Rien n'est envoyé nulle part.${last?` Dernier relevé : ${fmtD(last)}.`:""}</p>
+   <input type="file" id="vtFiles" accept="image/*" multiple hidden>
+   <div class="btns"><label class="btn pri" for="vtFiles">📸 Importer des captures</label>${it.length?`<button type="button" class="btn" data-act="vt-clear">Vider</button>`:""}</div>
+   <div id="vtProg" class="hint" style="margin-top:8px" hidden></div>
+   ${it.length?`<div class="vt-list" style="margin-top:12px">${it.map((x,i)=>{ const a=x.a; const prev=a&&a.vt; const dv=prev?x.v-prev.v:null, df=prev?x.f-prev.f:null;
+     return `<div class="vt-row ${a?"":"nomatch"}"><img src="${x.tile}" alt=""><div class="vt-mid"><b>${a?esc(brandName(a.marque)||"Sans marque")+" · "+esc(a.ref):"Pièce non reconnue"}</b><small>${fmtE0(x.price)}${a&&num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-x.price)>.01?` (était ${fmtE0(num(a.prixAffiche))})`:""} · 👁 ${x.v}${dv?` <i class="${dv>0?"pos":""}">${dv>0?"+":""}${dv}</i>`:""} · ♥ ${x.f}${df?` <i class="${df>0?"pos":""}">${df>0?"+":""}${df}</i>`:""}${x.sold?" · <b class='pos'>vendu sur Vinted</b>":""}</small></div><button type="button" class="btn sm" data-act="vt-assign" data-i="${i}">${a?"Changer":"Associer"}</button></div>` }).join("")}</div>
+   <div class="btns" style="margin-top:12px"><button type="button" class="btn pri block" data-act="vt-save">Enregistrer ${it.filter(x=>x.a).length} relevé${it.filter(x=>x.a).length>1?"s":""}</button></div>
+   <p class="hint">Les pièces marquées « vendu sur Vinted » passeront en Réservé (tu confirmes Vendu à la réception). Les prix affichés sont mis à jour d'après Vinted.</p>`:""}` }
+async function vtImport(files){ if(VT.busy) return; VT.busy=true; const prog=$("#vtProg"); prog.hidden=false; let n=0;
+  try{ prog.textContent="Chargement du moteur de lecture (une seule fois)…"; await vtWorker();
+    const items=[]; for(const f of files){ n++; prog.textContent=`Lecture de la capture ${n}/${files.length}…`; try{ items.push(...await vtParseShot(f)) }catch(e){ console.error("vt",e&&e.message||e) } }
+    prog.textContent="Reconnaissance des pièces…"; await vtMatch(items);
+    // dédoublonne (une pièce vue sur deux captures qui se chevauchent)
+    const seen=new Set(); VT.items=[...VT.items,...items.filter(x=>{ if(x.a){ if(seen.has(x.a.id)) return false; seen.add(x.a.id) } return true })];
+    for(const x of VT.items) if(x.a) seen.add(x.a.id);
+    prog.hidden=true; $("#sheetBody").innerHTML=vtHTML();
+    if(!items.length) toast("Aucune annonce lue : prends la capture de la grille d'annonces du profil");
+  }catch(e){ prog.textContent="Lecture impossible : "+(e.message||e) } finally{ VT.busy=false } }
+function vtAssign(i){ const it=VT.items[i]; const L=db.articles.filter(a=>!isSold(a)&&a.statut!=="Invendable"&&!VT.items.some((y,j)=>j!==i&&y.a&&y.a.id===a.id));
+  openPickerList("Quelle pièce ?",L.map(a=>({id:a.id,label:`${brandName(a.marque)||"Sans marque"} · ${a.type||""} ${a.taille||""} · ${has(a.prixAffiche)?fmtE0(num(a.prixAffiche)):""}`,photo:a.photo?a.id:null})),id=>{ it.a=db.articles.find(a=>a.id===id)||null; it.d=0; $("#sheetBody").innerHTML=vtHTML(); hydratePhotos($("#sheetBody")) }) }
+function openPickerList(title,rows,onPick){ const el=$("#picker"); const q=$("#pickQ"); q.value=""; q.placeholder=title; q.parentElement.style.pointerEvents="none"; VT.pick=onPick;
+  $("#pickList").innerHTML=rows.map(r=>`<button type="button" class="pk-row" data-act="vt-pick" data-id="${r.id}">${r.photo?`<span class="thumb" style="width:40px;height:40px"><img data-photo="${r.photo}"></span>`:""}<span>${esc(r.label)}</span></button>`).join("")||`<p class="hint">Aucune pièce disponible.</p>`;
+  el.hidden=false; requestAnimationFrame(()=>el.classList.add("on")); pushLayer("picker"); hydratePhotos($("#pickList")) }
+function vtSave(){ const d=today(); let n=0, sold=0, priced=0;
+  for(const it of VT.items){ const a=it.a; if(!a) continue; n++;
+    if(num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-it.price)>.01){ a.prixAffiche=it.price; priced++ } else if(!has(a.prixAffiche)) a.prixAffiche=it.price;
+    a.vt={v:it.v,f:it.f,p:it.price,d}; a.vh=(a.vh||[]).filter(h=>h.d!==d); a.vh.push({d,v:it.v,f:it.f,p:it.price}); if(a.vh.length>40) a.vh=a.vh.slice(-40);
+    if(a.statut==="En stock"){ a.statut="En ligne"; if(!a.dateEnLigne) a.dateEnLigne=d }
+    if(it.sold&&a.statut==="En ligne"){ a.statut="Réservé"; sold++ } }
+  db.lastVt=d; save(); closeSheet(); go("home"); toast(`${n} relevé${n>1?"s":""} enregistré${n>1?"s":""}${priced?`, ${priced} prix mis à jour`:""}${sold?`, ${sold} passée${sold>1?"s":""} en Réservé`:""}`) }
+
+/* ================= Plan du soir : diagnostic automatique ================= */
+function vtDiag(a){ // renvoie {k,why,price?} ou null
+  const S=db.settings, d=daysOnline(a)||0, vt=a.vt; if(a.statut!=="En ligne") return null;
+  const p=num(a.prixAffiche), drop=p>0?Math.max(Math.floor(p*.9),Math.ceil(num(estimate(a).floor))):0;
+  if(vt){ const age=days(vt.d,today());
+    if(vt.f>=3&&d>=5) return {k:"drop",why:`${vt.f} favoris et pas de vente : une baisse les notifie tous`,price:drop};
+    if(vt.v>=15&&vt.f===0) return {k:"drop",why:`${vt.v} vues, 0 favori : le prix bloque`,price:drop};
+    if(vt.v<=2&&d>=7) return {k:"repost",why:`${vt.v} vue${vt.v>1?"s":""} en ${d} j : l'annonce est sortie du feed`};
+    if(d>=S.alerteJours&&age<=3) return {k:"repost",why:`en ligne depuis ${d} j`};
+    return null }
+  if(d>=S.alerteJours) return {k:"repost",why:`en ligne depuis ${d} j, pas de relevé`};
+  return null }
+function planHTML(){ const live=db.articles.filter(a=>a.statut==="En ligne"); const rows=live.map(a=>({a,dg:vtDiag(a)})).filter(x=>x.dg);
+  const drops=rows.filter(x=>x.dg.k==="drop"), reposts=rows.filter(x=>x.dg.k==="repost").sort((x,y)=>(daysOnline(y.a)||0)-(daysOnline(x.a)||0)); const rp=reposts.slice(0,5);
+  const missing=live.filter(a=>!a.matiere||!a.couleur||!a.taille).length;
+  const lastVt=db.lastVt?days(db.lastVt,today()):null; const needVt=lastVt===null||lastVt>=7;
+  if(!drops.length&&!rp.length&&!needVt&&!missing) return "";
+  const row=(x,btn)=>`<div class="plan-row"><button class="item" data-act="open-art" data-id="${x.a.id}">${artThumb(x.a)}<div class="mid"><div class="t1">${esc(brandName(x.a.marque)||"Sans marque")} · ${esc(x.a.type||"")} ${esc(x.a.taille||"")}</div><div class="t2">${esc(x.dg.why)}</div></div></button>${btn}</div>`;
+  return `${secH("plan","Ce soir",`${drops.length+rp.length} action${drops.length+rp.length>1?"s":""}`,true)}
+    ${needVt?`<button class="plan-cta" data-act="vt"><span class="mi">📸</span><span><b>${lastVt===null?"Fais ton premier relevé Vinted":`Relevé Vinted : il y a ${lastVt} j`}</b><small>Captures du profil → vues et favoris par pièce, et le plan se calcule tout seul</small></span></button>`:""}
+    ${drops.map(x=>row(x,`<button class="btn sm warnb" data-act="plan-drop" data-id="${x.a.id}" data-p="${x.dg.price}">↓ ${fmtE0(x.dg.price)}</button>`)).join("")}
+    ${rp.map(x=>row(x,`<button class="btn sm" data-act="repost" data-id="${x.a.id}">🔁</button>`)).join("")}
+    ${reposts.length>5?`<p class="hint">${reposts.length-5} autre${reposts.length-5>1?"s":""} à republier un autre soir : 4-5 par soir max, Vinted répartit la visibilité.</p>`:""}
+    ${missing?`<button class="plan-cta" data-act="filter" data-id="incomplet"><span class="mi">🧩</span><span><b>${missing} annonce${missing>1?"s":""} sans matière, couleur ou taille</b><small>Un champ vide sort l'annonce des recherches filtrées</small></span></button>`:""}
+  </div></section>` }
 
 /* ================= rendering ================= */
 const IC={
@@ -1409,7 +1517,7 @@ IC.bad=IC.warn;
 
 const UIKEY="rayon.ui"; let uiPrefs={}; try{uiPrefs=JSON.parse(localStorage.getItem(UIKEY)||"{}")}catch(e){}
 function uiSave(){try{localStorage.setItem(UIKEY,JSON.stringify(uiPrefs))}catch(e){}}
-const SEC_DEFAULT_OPEN={argent:1,mois_chart:1,ventes:1,temps:0,mois:1,types:1,marques:0};
+const SEC_DEFAULT_OPEN={plan:1,argent:1,mois_chart:1,ventes:1,temps:0,mois:1,types:1,marques:0};
 function secOpen(id){return uiPrefs["sec_"+id]!==undefined?!!uiPrefs["sec_"+id]:!!SEC_DEFAULT_OPEN[id]}
 function secH(id,title,eyebrow,card){const open=secOpen(id);return `<section class="sec ${card?"card":""} coll ${open?"open":""}" data-sec="${id}"><button type="button" class="sec-h sec-tog" data-act="toggle-sec" data-id="${id}" aria-expanded="${open}"><h2>${title}</h2><span class="eyebrow">${eyebrow}</span><span class="chev">${IC.go}</span></button><div class="sec-body">`}
 function kpi(l,v,sub,cls="",go){ const inner=`<div class="l">${l}</div><div class="v ${cls}">${v}</div>${sub?`<div class="s">${sub}</div>`:""}`; return go?`<button type="button" class="kpi link" data-act="${go.act}" data-id="${go.id}">${inner}<span class="kpi-go">${IC.go}</span></button>`:`<div class="kpi">${inner}</div>` }
@@ -1427,6 +1535,7 @@ function viewHome(){
     <div class="row"><span>${fmtE0(s.ca)} encaissés</span><span>${recPct} % de ${fmtE0(s.out)} dépensés</span></div>
   </section>
 
+  ${planHTML()}
   ${al.length?`<section class="todo-wrap"><div class="todo">${al.map(a=>`<button class="todo-chip ${a.k}" data-act="alert" data-a="${a.act||""}" data-id="${a.id||""}"><span class="ti">${a.ic||"•"}</span><span class="tt"><b>${esc(a.t)}</b><small>${esc(a.d)}</small></span></button>`).join("")}</div></section>`:""}
 
   ${secH("argent","Argent","Depuis le début")}
@@ -1513,6 +1622,7 @@ function artLine(a){
   const right=isSold(a)?`<span class="price ${sgn(artProfit(a))}">${fmtSigned(artProfit(a))}</span>`:`<span class="price">${has(a.prixAffiche)?fmtE0(num(a.prixAffiche)):"–"}</span>`;
   const sub=[a.type,a.taille,a.etat].filter(Boolean).join(" · ");
   const age=a.statut==="En ligne"&&d!==null?` · <span class="${d>=S.alerteJours?"neg":""}">J+${d}</span>`:isSold(a)&&a.dateVente?` · vendu le ${fmtD(a.dateVente)}`:"";
+  const vt=a.vt&&!isSold(a)?` · <span class="vt">👁 ${a.vt.v}${a.vt.f?" · ♥ "+a.vt.f:""}</span>`:"";
   const act=(cls,act,ic,label)=>`<button class="sw-act ${cls}" data-act="${act}" data-id="${a.id}"><i>${ic}</i><small>${label}</small></button>`;
   let L="",R="";
   const old=a.statut==="En ligne"&&(daysOnline(a)||0)>=S.alerteJours;
@@ -1522,7 +1632,7 @@ function artLine(a){
   else if(a.statut==="Vendu"){ L=act("neutral","dup-art","⧉","Dupliquer"); R=act("violet","mark-retour","↩","Retour") }
   else { L=act("bad","del-art-now","🗑","Supprimer"); R=act("info","mark-stock","↺","En stock") }
   return `<div class="sw" data-swid="${a.id}"><div class="sw-acts l">${L}</div>${R?`<div class="sw-acts r">${R}</div>`:""}<div class="sw-body"><button class="item" data-act="open-art" data-id="${a.id}">${artThumb(a)}
-    <div class="mid"><div class="t1">${esc(brandName(a.marque)||"Sans marque")}</div><div class="t2">${esc(sub)}${age}</div><div class="t2 mono">${esc(a.ref)}${a.lotId&&lotById(a.lotId)?" · "+esc(lotById(a.lotId).ref):""}</div></div>
+    <div class="mid"><div class="t1">${esc(brandName(a.marque)||"Sans marque")}</div><div class="t2">${esc(sub)}${age}${vt}</div><div class="t2 mono">${esc(a.ref)}${a.lotId&&lotById(a.lotId)?" · "+esc(lotById(a.lotId).ref):""}</div></div>
     <div class="rt">${right}<span class="pill ${ST_CLASS[a.statut]}">${a.statut==="En ligne"&&a.reposts>0?"Republié"+(a.reposts>1?" ×"+a.reposts:""):a.statut}</span></div></button></div></div>`;
 }
 function viewStock(){
@@ -1530,6 +1640,7 @@ function viewStock(){
   let L=db.articles.slice();
   if(ui.filter==="old") L=L.filter(a=>a.statut==="En ligne"&&daysOnline(a)>=S.alerteJours);
   else if(ui.filter==="dispo") L=L.filter(a=>!isSold(a)&&a.statut!=="Invendable");
+  else if(ui.filter==="incomplet") L=L.filter(a=>a.statut==="En ligne"&&(!a.matiere||!a.couleur||!a.taille));
   else if(ui.filter!=="Tous") L=L.filter(a=>a.statut===ui.filter);
   if(q) L=L.filter(a=>norm([a.marque,a.type,a.taille,a.couleur,a.ref,a.notes].join(" ")).includes(q));
   const sorts={recent:(a,b)=>(b.created||0)-(a.created||0),prix:(a,b)=>num(b.prixVente||b.prixAffiche)-num(a.prixVente||a.prixAffiche),
@@ -1546,7 +1657,7 @@ function viewStock(){
     </select>
   </div>
   <div class="chips">${filters.map(f=>`<button class="chip ${ui.filter===f?"on":""}" data-act="filter" data-id="${f}">${f}<span class="n">${f==="Tous"?db.articles.length:counts(f)}</span></button>`).join("")}
-    ${ui.filter==="old"?`<button class="chip on" data-act="filter" data-id="Tous">En ligne depuis longtemps ✕</button>`:ui.filter==="dispo"?`<button class="chip on" data-act="filter" data-id="Tous">Disponibles ✕</button>`:""}</div>
+    ${ui.filter==="old"?`<button class="chip on" data-act="filter" data-id="Tous">En ligne depuis longtemps ✕</button>`:ui.filter==="incomplet"?`<button class="chip on" data-act="filter" data-id="Tous">Annonces incomplètes ✕</button>`:ui.filter==="dispo"?`<button class="chip on" data-act="filter" data-id="Tous">Disponibles ✕</button>`:""}</div>
   ${ui.filter==="old"?`<div class="banner">Ces pièces sont en ligne depuis ${S.alerteJours} jours ou plus. Tape 🔁 Republier sur une pièce : le texte est copié, tu supprimes l'ancienne annonce et tu la reposte à neuf (photos Studio, prix −10 % si zéro favori). Elle repart en tête du feed.</div>`:ui.filter==="En stock"&&L.length?`<div class="banner">Pas encore en ligne : ouvre une pièce, génère l'annonce et publie-la. Le bouton 🚀 fait ça en un geste.</div>`:ui.filter==="Réservé"&&L.length?`<div class="banner">Dès que le paiement est validé, le ✓ marque la pièce vendue.</div>`:""}
   ${L.length&&!uiPrefs.swipeHint?`<div class="banner hint-sw" id="swipeHint">👈 Glisse une pièce vers la gauche pour la vendre, la publier ou générer l'annonce. 👉 Vers la droite pour la réserver ou la marquer invendable. À fond : l'action part directement. <button type="button" data-act="hint-ok">OK</button></div>`:""}
   <div class="list">${L.length?L.map(artLine).join(""):`<div class="empty"><h3>${db.articles.length?"Rien ici":"Ton stock est vide"}</h3><p>${db.articles.length?"Aucune pièce ne correspond à ce filtre.":"Quand ta box arrive, ouvre « Lots » et lance la réception : tu ajouteras les pièces en rafale."}</p>${db.articles.length?"":`<button class="btn pri" data-act="new-art">Ajouter une pièce</button>`}</div>`}</div>`;
@@ -1589,6 +1700,7 @@ function viewMore(){
     ${it("deps",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>',"Dépenses",`${db.depenses.length} ligne${db.depenses.length>1?"s":""} · ${fmtE(s.depenses)}`)}
     ${it("times",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>',"Temps hors annonces",`${hrs(s.minHors)} · tri, achats, trajets…`)}
     ${it("settings",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',"Réglages","Taux horaire, temps par défaut, objectif, remise lot")}
+    ${it("vt","📸","Relevé Vinted",db.lastVt?`Dernier : ${fmtD(db.lastVt)} · captures du profil`:"Importe des captures : vues, favoris, prix")}
     ${it("backup",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',"Sauvegarde",db.lastBackup?`Dernière : ${fmtD(db.lastBackup.slice(0,10))}`:"Exporter / importer tes données")}
     ${db===real?it("demo-on",IC.spark,"Mode démo","Voir l'app remplie avec des données d'exemple"):it("demo-off",IC.spark,"Quitter le mode démo","Revenir à tes données")}
   </div>
@@ -1941,7 +2053,7 @@ function lbUp(e){ const lb=$("#lightbox"); if(!LB.pts.has(e.pointerId)) return; 
   if(!LB.moved&&Date.now()-LB.startT<400){ const now=Date.now(); if(now-LB.lastTap<300){ LB.lastTap=0; lbZoomTo(LB.scale>1?1:2.5,e.clientX,e.clientY) } else { LB.lastTap=now; setTimeout(()=>{ if(LB.lastTap===now){ LB.lastTap=0; if(LB.scale<=1) closeLightbox() } },300) } } }
 $("#lightbox").addEventListener("pointerup",lbUp); $("#lightbox").addEventListener("pointercancel",lbUp);
 $("#lightbox").addEventListener("click",e=>{ if(e.target.closest("#lbClose")) closeLightbox() });
-function closePicker(){ popLayer("picker"); $("#picker").classList.remove("on"); setTimeout(()=>{$("#picker").hidden=true},200) }
+function closePicker(){ VT.pick=null; const q=$("#pickQ"); q.placeholder="Rechercher une marque…"; q.parentElement.style.pointerEvents=""; popLayer("picker"); $("#picker").classList.remove("on"); setTimeout(()=>{$("#picker").hidden=true},200) }
 function drawPicker(){
   const q=norm(pickState.q); const S=db.settings; const recent=(S.recentBrands||[]).map(brandOf).filter(Boolean);
   const match=b=>!q||norm(b.name).includes(q)||b.aliases.some(x=>norm(x).includes(q))||norm(b.style).includes(q)||(q.length>=3&&b.tags.some(t=>t.includes(q.replace(/ /g,""))));
@@ -2006,7 +2118,7 @@ async function saveArtForm(form,next){
   if(!d.marque&&!d.type){toast("Indique au moins une marque ou un type");return}
   if(!id) a.ref=nextRef("a");
   Object.assign(a,d);
-  if(pendingPhoto){ if(db===real){ const ok=await Photos.put(a.id,pendingPhoto); a.photo=ok; if(!ok) toast("Photo non enregistrée sur cet appareil") } else {Photos.cache[a.id]=pendingPhoto;a.photo=true} pendingPhoto=null }
+  if(pendingPhoto){ if(db===real){ const ok=await Photos.put(a.id,pendingPhoto); a.photo=ok; a.ph=null; if(!ok) toast("Photo non enregistrée sur cet appareil") } else {Photos.cache[a.id]=pendingPhoto;a.photo=true;a.ph=null} pendingPhoto=null }
   if(!id) db.articles.push(a);
   save();
   if(next){ toast(`${a.ref} enregistrée`); openArt(null,{rafale:true,lotId:a.lotId,preset:{type:a.type,etat:a.etat}}); render(); return }
@@ -2295,8 +2407,15 @@ document.addEventListener("click",async e=>{
     case "st-share": stShare(); break;
     case "st-use": stUse(); break;
     case "vinted-go": { const g=annState.art&&annState.art._ann; if(g) copyText(g.titre+"\n\n"+g.desc+"\n\n"+g.hashtags); buzz(10);
+      if(!annState.repost&&annState.art){ const a=db.articles.find(x=>x.id===annState.art.id); if(a&&(a.statut==="En stock"||a.statut==="Retourné")){ const prev={statut:a.statut,dateEnLigne:a.dateEnLigne}; a.statut="En ligne"; a.dateEnLigne=today(); if(!has(a.prixAffiche)) a.prixAffiche=suggestPrice(a).hi; save(); render(); setTimeout(()=>toastUndo("Passée « En ligne » automatiquement",()=>{Object.assign(a,prev);save();render()}),700) } }
       if(annState.repost&&annState.art){ const a=db.articles.find(x=>x.id===annState.art.id); if(a){ const prev={dateEnLigne:a.dateEnLigne,vintedUrl:a.vintedUrl,reposts:a.reposts||0}; a.dateEnLigne=today(); a.reposts=(a.reposts||0)+1; a.vintedUrl=""; save(); annState.repost=false; render(); setTimeout(()=>toastUndo(`Republiée (×${a.reposts}), compteur de jours remis à zéro`,()=>{Object.assign(a,prev);save();render()}),700) } } break }
     case "repost": { const a=A(); if(a) annonceSheet(a,{repost:true}); break }
+    case "vt": vtSheet(); break;
+    case "vt-clear": VT.items=[]; $("#sheetBody").innerHTML=vtHTML(); break;
+    case "vt-assign": vtAssign(+t.dataset.i); break;
+    case "vt-pick": { const fn=VT.pick; VT.pick=null; closePicker(); if(fn) fn(id); break }
+    case "vt-save": vtSave(); break;
+    case "plan-drop": { const a=A(); if(!a) break; const prev=a.prixAffiche; a.prixAffiche=num(t.dataset.p); save(); render(); copyText(String(a.prixAffiche)); setTimeout(()=>toastUndo(`Prix noté à ${fmtE0(a.prixAffiche)} (copié). Change-le sur Vinted.`,()=>{a.prixAffiche=prev;save();render()},a.vintedUrl||null),300); break }
     case "copy": { const g=annState.art&&annState.art._ann; if(!g)break; const txt=t.dataset.t==="titre"?g.titre:t.dataset.t==="desc"?g.desc+"\n\n"+g.hashtags:g.titre+"\n\n"+g.desc+"\n\n"+g.hashtags; copyText(txt); break }
     case "dup-art": { const a=A(); if(!a)break; const c=JSON.parse(JSON.stringify(a)); Object.assign(c,{id:uid(),ref:nextRef("a"),created:Date.now(),statut:"En stock",photo:false,dateEnLigne:"",dateVente:"",prixVente:"",frais:""}); db.articles.push(c); save(); toast(`${c.ref} créée`); openArt(c.id); render(); break }
     case "del-art": if(t.classList.contains("armed")){const a=A();db.articles=db.articles.filter(x=>x.id!==id);if(a&&a.photo)Photos.del(id);save();closeSheet();render();toast("Pièce supprimée")}else{t.classList.add("armed");t.textContent="Appuie encore pour supprimer"} break;
@@ -2353,6 +2472,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",async e=>{
   if(e.target.id==="sort"){ui.sort=e.target.value;render()}
   if(e.target.id==="fMatiere"||e.target.id==="fLot") refreshSug();
+  if(e.target.id==="vtFiles"&&e.target.files[0]){ const fs=[...e.target.files].slice(0,12); e.target.value=""; vtImport(fs); return }
   if(e.target.id==="stFile"&&e.target.files[0]){ stSnap(); let first=-1; for(const f of [...e.target.files].slice(0,10)){ await stLoad(URL.createObjectURL(f)); if(ST.img){ const i=stAdd(ST.img); if(first<0) first=i } } if(first>=0) stSelect(first); e.target.value=""; $("#studioBody").innerHTML=studioHTML(); stDrawSoon(); return }
   if(e.target.id==="fPhoto"&&e.target.files[0]){try{pendingPhoto=await compress(e.target.files[0]);$("#photoBox").innerHTML=photoBoxHTML(`<img src="${pendingPhoto}" alt="Photo de l'article">`)}catch(_){toast("Impossible de lire cette photo")}}
   if(e.target.id==="fileImport"&&e.target.files[0]){const r=new FileReader();r.onload=()=>doImport(r.result);r.readAsText(e.target.files[0]);e.target.value=""}
