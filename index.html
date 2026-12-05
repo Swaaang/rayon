@@ -161,8 +161,8 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:
 .btn.block{width:100%}
 .btn svg{width:18px;height:18px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
-.actgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px} .actgrid .btn{justify-content:center;white-space:nowrap}
-.actgrid .btn:first-child:nth-last-child(odd){grid-column:1/-1}
+.actgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px} .actgrid .btn{justify-content:center;white-space:nowrap}
+.actlinks{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 2px 12px} .lnk{background:none;border:0;padding:6px 0;font:inherit;font-size:13px;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:none} .lnk.warn{color:var(--warn)}
 .btns > .btn{flex:1 1 auto}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -193,12 +193,14 @@ textarea.inp{height:auto;min-height:90px;padding:10px 12px;line-height:1.45}
 .hint{font-size:12px;color:var(--muted)}
 .suggest{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14px}
 .suggest b{font-family:var(--f-display);font-size:18px}
+.photo-row{display:flex;gap:12px;align-items:stretch} .photo-row .photo{flex:0 0 46%;aspect-ratio:1} .ph-side{flex:1;min-width:0;display:flex;flex-direction:column} .ph-side .ph-strip{flex-wrap:wrap;overflow:visible;padding:4px 0}
+.ph-side .ph-th{width:52px;height:52px}
 .photo{width:100%;aspect-ratio:4/3;max-width:100%;border-radius:14px;border:1px dashed var(--line);background:var(--surface);display:grid;place-items:center;overflow:hidden;cursor:pointer;position:relative;color:var(--muted);font-weight:600}
 .photo img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
 .photo-add{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer}
 .photo-tools{position:absolute;right:8px;bottom:8px;display:flex;gap:6px} .photo-tools .photo-chg{position:static}
 .photo-chg{position:absolute;right:8px;bottom:8px;border:0;font-family:inherit;background:rgba(5,12,10,.72);color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
-.photo-zoom{position:absolute;left:8px;bottom:8px;background:rgba(5,12,10,.72);color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;pointer-events:none}
+.photo-add{text-align:center;line-height:1.3}
 .thumb img{cursor:zoom-in}
 /* visionneuse plein écran */
 .lb{position:fixed;inset:0;z-index:95;background:rgba(2,6,5,.96);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .18s;touch-action:none;overscroll-behavior:contain}
@@ -221,6 +223,14 @@ textarea.inp{height:auto;min-height:90px;padding:10px 12px;line-height:1.45}
 .st-th img{width:100%;height:100%;object-fit:cover} .st-th.on{border-color:var(--accent)} .st-th i{position:absolute;left:4px;top:3px;font-style:normal;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .st-hint{font-size:12px;color:var(--muted);margin-top:6px}
 /* relevé vinted + plan */
+.ph-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;contain:inline-size}
+.ph-th{position:relative;flex:none;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)} .ph-th img{width:100%;height:100%;object-fit:cover;cursor:zoom-in} .ph-th.add{display:grid;place-items:center;font-size:26px;color:var(--accent);font-weight:800;cursor:pointer;border-style:dashed}
+.ph-x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;display:grid;place-items:center;cursor:pointer;padding:0}
+.steps{display:grid;gap:8px;margin-top:12px} .step{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}
+.step i{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;flex:none;font-size:14px} .step b{display:block;font-size:14px} .step small{color:var(--muted);font-size:12px}
+.step.done{border-color:var(--good);background:var(--good-soft)} .step.done i{background:var(--good)}
+.copy2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px} .copy2 .btn{justify-content:center;white-space:nowrap;font-size:14px}
+.welcome{padding:10px 2px} .welcome h2{font-family:var(--f-display);font-size:26px;margin:8px 0 6px} .welcome p{color:var(--muted);margin:0 0 14px;font-size:15px}
 .vt{color:var(--muted)} .vt-list{display:grid;gap:8px} .vt-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .vt-row img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none} .vt-mid{flex:1;min-width:0} .vt-mid b{display:block;font-size:14px} .vt-mid small{color:var(--muted);font-size:12px} .vt-mid i{font-style:normal;color:var(--muted)} .vt-mid i.pos,.pos{color:var(--good)}
 .vt-row.nomatch{border-style:dashed;background:var(--surface-2)}
@@ -416,7 +426,7 @@ details.prec{border-color:var(--accent);background:var(--accent-soft)} details.p
 <div class="picker" id="picker" hidden role="dialog" aria-modal="true" aria-label="Choisir une marque"><div class="pk">
   <div class="pk-top"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pickQ" type="search" placeholder="Rechercher une marque…" autocomplete="off" aria-label="Rechercher une marque"></label><button type="button" class="x" id="pickClose" aria-label="Fermer">✕</button></div>
   <div class="pk-list" id="pickList"></div></div></div>
-<div class="lb" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo en plein écran"><img id="lbImg" alt="Photo de l'article" draggable="false"><div class="lb-top"><span id="lbTitle"></span><button type="button" id="lbClose" aria-label="Fermer">✕</button></div><div class="lb-hint">Pince ou double‑tape pour zoomer · tape pour fermer</div></div>
+<div class="lb" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo en plein écran"><img id="lbImg" alt="Photo de l'article" draggable="false"><div class="lb-top"><span id="lbTitle"></span><button type="button" id="lbClose" aria-label="Fermer">✕</button></div><div class="lb-hint">Glisse pour passer d'une photo à l'autre · pince pour zoomer · tape pour fermer</div></div>
 <div class="picker" id="studio" hidden role="dialog" aria-modal="true" aria-label="Studio photo"><div class="pk"><div class="pk-top" style="align-items:center;justify-content:space-between"><b style="font-family:var(--f-display);font-size:18px">✨ Studio photo</b><button type="button" class="x" id="studioClose" aria-label="Fermer">✕</button></div><div class="pk-list" id="studioBody"></div></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileImport" accept="application/json,.json" hidden>
@@ -1358,41 +1368,32 @@ function genAnnonce(a,ton,seed){
   // synonymes de recherche
   const SYN={"Chemise":"chemise manches longues","Sweat":"sweatshirt col rond crewneck","Hoodie":"sweat à capuche hoodie","Pull":"pull maille knit","Gilet / Zip":"gilet zippé","Cardigan":"gilet cardigan","T-shirt":"tee shirt tshirt","Polo":"polo manches courtes","Veste":"veste jacket","Blouson":"blouson bomber","Veste en jean":"veste en jean denim jacket","Veste en cuir":"veste cuir perfecto","Doudoune":"doudoune puffer","Parka":"parka manteau","Manteau":"manteau coat","Trench":"trench imperméable","Blazer":"veste de costume blazer","Costume":"costume suit","Jean":"jean denim","Pantalon":"pantalon","Chino":"chino pantalon","Jogging":"jogging survêtement pantalon de sport","Short":"short bermuda","Baskets":"baskets sneakers","Running":"running chaussures de sport","Chaussures de ville":"chaussures de ville derbies","Mocassins":"mocassins loafers","Bottes / Bottines":"bottes bottines boots","Sac à dos":"sac à dos backpack","Sac banane":"sac banane bum bag","Cravate":"cravate soie","Montre":"montre watch","Lunettes de soleil":"lunettes de soleil sunglasses","Maillot de foot":"maillot football jersey"};
   const kw=[...new Set([typeL,marque,modele,SYN[type]||"",coul,a.matiere?a.matiere.toLowerCase():"",a.taille?"taille "+a.taille:"",fit,det.includes("Vintage")?"vintage":"",a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme",br?br.style:""].filter(Boolean).join(" ").toLowerCase().split(/\s+/))].join(" ");
-  const L=[];
   // phrase de recherche : les mots que tapent les acheteurs, dans une vraie phrase
   const genreW=a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme";
   const synW=(SYN[type]||typeL).split(" ").filter(w=>w!==typeL&&!typeL.includes(w));
-  const kwLine=cap([typeL,...synW,genreW,marque,modele].filter(Boolean).join(" "))+`${coul?", "+coul:""}${a.matiere?", "+a.matiere.toLowerCase():""}${fitL?", "+fitL:""}${det.includes("Vintage")?", vintage":""}${br&&br.style?", style "+br.style:""}.`;
-  const line1=`${cap(nom)}${coul?" "+coul:""}${a.taille?", taille "+a.taille:""}${fitL?", "+fitL:""}. ${cap(etatTxt)}${defaut?", "+defaut:", aucun défaut"}.${anchor?" "+cap(anchor)+".":""}`;
+  // une seule phrase descriptive, riche en mots-clés, puis uniquement ce qui n'y est pas déjà
+  const sizeW=a.taille?(/^P\d/.test(a.taille)?"pointure "+a.taille.slice(1):"taille "+a.taille):"";
+  const line1=cap([typeL,...synW,genreW,marque,modele].filter(Boolean).join(" "))+[coul,a.matiere?a.matiere.toLowerCase():"",sizeW,fitL,det.includes("Vintage")?"vintage":""].filter(Boolean).map(x=>", "+x).join("")+`.${ton==="express"?` ${cap(etatTxt)}${defaut?", "+defaut:""}.`:""}${anchor?" "+cap(anchor)+".":""}`;
+  const plus=[rare,season,br&&br.style?"style "+br.style:""].filter(Boolean);
+  const L=[];
+  L.push(line1);
+  if(plus.length) L.push(cap(plus.join(", "))+".");
   if(ton==="pepite"){
-    L.push(pick(r,["🔥 ","✨ ","💎 "])+line1);
-    const plus=[rare,season].filter(Boolean); L.push(kwLine+(plus.length?" "+cap(plus.join(", "))+".":""));
     L.push("");
-    if(marque) L.push(`✔️ Marque : ${marque}${modele?" "+modele:""}`);
-    if(a.taille) L.push(`✔️ Taille : ${a.taille}${fitL?", "+fitL:""}`);
-    if(a.couleur) L.push(`✔️ Couleur : ${coul}`);
-    if(a.matiere) L.push(`✔️ Matière : ${a.matiere.toLowerCase()}`);
-    L.push(`✔️ État : ${etatTxt}, ${e.d}`);
-    if(mes.length) L.push(`📏 Mesures : ${mes.join(", ")}`);
-    if(extraDet.length) L.push(`✔️ Détails : ${extraDet.join(", ")}`);
-    if(defaut) L.push(`⚠️ À noter : ${defaut}, visible en photo, prix ajusté`);
+    L.push(`- État : ${etatTxt}, ${e.d}${defaut?"":", aucun défaut"}`);
+    if(mes.length) L.push(`- Mesures à plat : ${mes.join(", ")}`);
+    if(extraDet.length) L.push(`- Détails : ${extraDet.join(", ")}`);
+    if(defaut) L.push(`- À noter : ${defaut}, visible en photo, prix ajusté`);
     L.push("");
-    L.push("📦 Envoi sous 24/48 h, colis soigné");
-    L.push(`🔁 ${cap(lot)}`);
-    L.push("💬 Offres raisonnables acceptées");
+    L.push("Envoi sous 24/48 h, colis soigné.");
+    L.push(`${cap(lot)}.`);
   } else if(ton==="clean"){
-    L.push(line1);
-    const plus=[rare,season].filter(Boolean); L.push(kwLine+(plus.length?" "+cap(plus.join(", "))+".":""));
-    L.push("");
-    const f=[]; if(marque) f.push(`Marque : ${marque}${modele?" "+modele:""}`); if(a.taille) f.push(`Taille : ${a.taille}`); if(a.couleur) f.push(`Couleur : ${coul}`); if(a.matiere) f.push(`Matière : ${a.matiere.toLowerCase()}`); f.push(`État : ${etatTxt}, ${e.d}`); if(mes.length) f.push(`Mesures à plat : ${mes.join(", ")}`); if(extraDet.length) f.push(`Détails : ${extraDet.join(", ")}`); if(defaut) f.push(`À noter : ${defaut}, visible en photo`);
-    L.push(...f);
-    L.push("");
-    L.push("Envoi sous 24/48 h, colis soigné. "+cap(lot)+". Offres raisonnables acceptées.");
+    const f=[`État : ${etatTxt}, ${e.d}${defaut?"":", aucun défaut"}.`]; if(mes.length) f.push(`Mesures à plat : ${mes.join(", ")}.`); if(extraDet.length) f.push(`Détails : ${extraDet.join(", ")}.`); if(defaut) f.push(`À noter : ${defaut}, visible en photo.`);
+    L.push(""); L.push(f.join(" "));
+    L.push(""); L.push("Envoi sous 24/48 h, colis soigné. "+cap(lot)+".");
   } else {
-    L.push(`${cap(nom)}${a.taille?" taille "+a.taille:""}${coul?" "+coul:""}`);
-    L.push(`${cap(etatTxt)}${defaut?", "+defaut:""}${a.matiere?", "+a.matiere.toLowerCase():""}`);
-    if(mes.length) L.push(mes.join(", "));
-    L.push("Envoi 24/48 h, "+lot);
+    if(mes.length) L.push(cap(mes.join(", "))+".");
+    L.push("Envoi 24/48 h, "+lot+".");
   }
   const tags=new Set();
   if(br) br.tags.forEach(x=>tags.add("#"+x)); else if(marque) tags.add(tagify(marque));
@@ -1411,7 +1412,7 @@ function genAnnonce(a,ton,seed){
 const VT={worker:null,loading:null,items:[],busy:false};
 function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[src="${src}"]`)) return res(); const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("load "+src)); document.head.appendChild(s) }) }
 async function vtWorker(){ if(VT.worker) return VT.worker; if(VT.loading) return VT.loading;
-  VT.loading=(async()=>{ await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"); const w=await Tesseract.createWorker("fra",1,{}); await w.setParameters({tessedit_char_whitelist:"0123456789,€vuesfavoriVndB "}); VT.worker=w; return w })();
+  VT.loading=(async()=>{ await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"); const w=await Tesseract.createWorker("fra",1,{}); VT.worker=w; return w })();
   return VT.loading }
 function imgFromFile(f){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(f); const im=new Image(); im.onload=()=>{URL.revokeObjectURL(u);res(im)}; im.onerror=rej; im.src=u }) }
 function imgFromSrc(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src }) }
@@ -1420,7 +1421,7 @@ function dhash(im,sx,sy,sw,sh){ const c=document.createElement("canvas"); c.widt
 function hamming(a,b){ if(!a||!b||a.length!==b.length) return 64; let n=0; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) n++; return n }
 /* empreinte d'une photo d'article : carré centré (comme la vignette Vinted), sans le quart bas gauche (badge Studio) */
 function photoHash(im){ const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height; const sz=Math.min(w,h); const sx=(w-sz)/2, sy=(h-sz)/2; return dhash(im,sx,sy,sz,sz*.82) }
-async function articleHash(a){ if(a.ph) return a.ph; if(!a.photo) return null; const d=await Photos.get(a.id); if(!d) return null; try{ const im=await imgFromSrc(d); a.ph=photoHash(im); return a.ph }catch(e){ return null } }
+async function articleHash(a){ if(a.ph&&a.ph2) return a.ph; if(!a.photo) return null; const d=await Photos.get(a.id); if(!d) return null; try{ const im=await imgFromSrc(d); a.ph=photoHash(im); const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,sz=Math.min(w,h); a.ph2=dhash(im,(w-sz)/2,(h-sz)/2,sz,sz); a.ph3=dhash(im,0,0,w,h); return a.ph }catch(e){ return null } }
 const VT_INT=s=>{ s=String(s||"").replace(/[Oo]/g,"0").replace(/[^\d]/g,""); return s?parseInt(s,10):0 };
 /* lit une capture : renvoie [{price,v,f,sold,tile(dataURL),hash}] */
 async function vtParseShot(file){ const im=await imgFromFile(file); const W=im.naturalWidth, H=im.naturalHeight; const w=await vtWorker();
@@ -1436,14 +1437,23 @@ async function vtParseShot(file){ const im=await imgFromFile(file); const W=im.n
     const tw=Math.round(W*.46), tx=c===0?Math.round(W*.02):Math.round(W*.52), ty1=Math.round(pw.y0-W*.035), ty0=ty1-tw;
     if(ty0<0) continue; // vignette coupée en haut de capture
     const cv=document.createElement("canvas"); cv.width=cv.height=160; cv.getContext("2d").drawImage(im,tx,ty0,tw,tw,0,0,160,160);
-    out.push({price:num(pw.t),v,f,sold,tile:cv.toDataURL("image/jpeg",.7),hash:dhash(im,tx,ty0,tw,tw*.82),y:pw.y0,c}) }
+    const inTile=words.filter(y=>y.x0>=tx-4&&y.x1<=tx+tw+4&&y.y0>=ty0&&y.y1<=ty1+4).map(y=>y.t).join(" ");
+    out.push({price:num(pw.t),v,f,sold,tile:cv.toDataURL("image/jpeg",.7),hash:dhash(im,tx,ty0,tw,tw*.82),hashFull:dhash(im,tx,ty0,tw,tw),text:inTile,y:pw.y0,c}) }
   return out }
 /* associe chaque vignette à une pièce */
 async function vtMatch(items){ const cands=db.articles.filter(a=>!isSold(a)&&a.statut!=="Invendable"); for(const a of cands) await articleHash(a);
   const taken=new Set(); const scored=[];
-  for(const it of items){ for(const a of cands){ const d=a.ph?hamming(it.hash,a.ph):64; const pm=num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-it.price)<.01; const score=d-(pm?10:0); scored.push({it,a,d,pm,score}) } }
+  for(const it of items){ const txt=norm(it.text||"");
+    for(const a of cands){ const d=a.ph?Math.min(hamming(it.hash,a.ph),hamming(it.hashFull,a.ph2||""),hamming(it.hashFull,a.ph3||"")):64;
+      const pm=num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-it.price)<.01;
+      const bn=norm(brandName(a.marque)||""); const bm=!!(bn&&bn.length>=3&&txt.includes(bn)); // badge Studio lu dans la vignette
+      const sm=!!(a.taille&&new RegExp("taille\\s*"+norm(a.taille)+"(\\b|$)").test(txt));
+      const score=d-(pm?10:0)-(bm?25:0)-(sm?8:0);
+      const samePrice=cands.filter(x=>Math.abs(num(x.prixAffiche)-it.price)<.01).length;
+      const ok=d<=20||(pm&&d<=34)||(bm&&(pm||sm||d<=40))||(pm&&samePrice===1&&(!a.ph||d<=44));
+      scored.push({it,a,d,pm,bm,score,ok}) } }
   scored.sort((x,y)=>x.score-y.score);
-  for(const sc of scored){ if(sc.it.a||taken.has(sc.a.id)) continue; const ok=sc.d<=18||(sc.pm&&sc.d<=30)||(!sc.a.ph&&sc.pm&&cands.filter(x=>Math.abs(num(x.prixAffiche)-sc.it.price)<.01).length===1); if(!ok) continue; sc.it.a=sc.a; sc.it.d=sc.d; taken.add(sc.a.id) }
+  for(const sc of scored){ if(sc.it.a||taken.has(sc.a.id)||!sc.ok) continue; sc.it.a=sc.a; sc.it.d=sc.d; taken.add(sc.a.id) }
   return items }
 function vtSheet(){ VT.items=[]; openSheet("Relevé Vinted",vtHTML()); }
 function vtHTML(){ const it=VT.items; const last=db.articles.map(a=>a.vt&&a.vt.d).filter(Boolean).sort().pop();
@@ -1451,7 +1461,7 @@ function vtHTML(){ const it=VT.items; const last=db.articles.map(a=>a.vt&&a.vt.d
    <input type="file" id="vtFiles" accept="image/*" multiple hidden>
    <div class="btns"><label class="btn pri" for="vtFiles">📸 Importer des captures</label>${it.length?`<button type="button" class="btn" data-act="vt-clear">Vider</button>`:""}</div>
    <div id="vtProg" class="hint" style="margin-top:8px" hidden></div>
-   ${it.length?`<div class="vt-list" style="margin-top:12px">${it.map((x,i)=>{ const a=x.a; const prev=a&&a.vt; const dv=prev?x.v-prev.v:null, df=prev?x.f-prev.f:null;
+   ${it.length?`<div class="vt-list" style="margin-top:12px">${it.map((x,i)=>[x,i]).sort((p,q)=>(p[0].a?1:0)-(q[0].a?1:0)).map(([x,i])=>{ const a=x.a; const prev=a&&a.vt; const dv=prev?x.v-prev.v:null, df=prev?x.f-prev.f:null;
      return `<div class="vt-row ${a?"":"nomatch"}"><img src="${x.tile}" alt=""><div class="vt-mid"><b>${a?esc(brandName(a.marque)||"Sans marque")+" · "+esc(a.ref):"Pièce non reconnue"}</b><small>${fmtE0(x.price)}${a&&num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-x.price)>.01?` (était ${fmtE0(num(a.prixAffiche))})`:""} · 👁 ${x.v}${dv?` <i class="${dv>0?"pos":""}">${dv>0?"+":""}${dv}</i>`:""} · ♥ ${x.f}${df?` <i class="${df>0?"pos":""}">${df>0?"+":""}${df}</i>`:""}${x.sold?" · <b class='pos'>vendu sur Vinted</b>":""}</small></div><button type="button" class="btn sm" data-act="vt-assign" data-i="${i}">${a?"Changer":"Associer"}</button></div>` }).join("")}</div>
    <div class="btns" style="margin-top:12px"><button type="button" class="btn pri block" data-act="vt-save">Enregistrer ${it.filter(x=>x.a).length} relevé${it.filter(x=>x.a).length>1?"s":""}</button></div>
    <p class="hint">Les pièces marquées « vendu sur Vinted » passeront en Réservé (tu confirmes Vendu à la réception). Les prix affichés sont mis à jour d'après Vinted.</p>`:""}` }
@@ -1494,9 +1504,11 @@ function planHTML(){ const live=db.articles.filter(a=>a.statut==="En ligne"); co
   const drops=rows.filter(x=>x.dg.k==="drop"), reposts=rows.filter(x=>x.dg.k==="repost").sort((x,y)=>(daysOnline(y.a)||0)-(daysOnline(x.a)||0)); const rp=reposts.slice(0,5);
   const missing=live.filter(a=>!a.matiere||!a.couleur||!a.taille).length;
   const lastVt=db.lastVt?days(db.lastVt,today()):null; const needVt=lastVt===null||lastVt>=7;
+  if(!live.length) return "";
   if(!drops.length&&!rp.length&&!needVt&&!missing) return "";
+  const nAct=drops.length+rp.length;
   const row=(x,btn)=>`<div class="plan-row"><button class="item" data-act="open-art" data-id="${x.a.id}">${artThumb(x.a)}<div class="mid"><div class="t1">${esc(brandName(x.a.marque)||"Sans marque")} · ${esc(x.a.type||"")} ${esc(x.a.taille||"")}</div><div class="t2">${esc(x.dg.why)}</div></div></button>${btn}</div>`;
-  return `${secH("plan","Ce soir",`${drops.length+rp.length} action${drops.length+rp.length>1?"s":""}`,true)}
+  return `${secH("plan","Ce soir",nAct?`${nAct} action${nAct>1?"s":""}`:"à faire",true)}
     ${needVt?`<button class="plan-cta" data-act="vt"><span class="mi">📸</span><span><b>${lastVt===null?"Fais ton premier relevé Vinted":`Relevé Vinted : il y a ${lastVt} j`}</b><small>Captures du profil → vues et favoris par pièce, et le plan se calcule tout seul</small></span></button>`:""}
     ${drops.map(x=>row(x,`<button class="btn sm warnb" data-act="plan-drop" data-id="${x.a.id}" data-p="${x.dg.price}">↓ ${fmtE0(x.dg.price)}</button>`)).join("")}
     ${rp.map(x=>row(x,`<button class="btn sm" data-act="repost" data-id="${x.a.id}">🔁</button>`)).join("")}
@@ -1526,11 +1538,22 @@ const sgn=v=>v>0?"pos":v<0?"neg":"";
 function viewHome(){
   const s=stats(), S=db.settings, al=alerts(s);
   const recPct=Math.round(s.recup*100);
+  if(db===real&&!db.articles.length&&!db.lots.length) return `
+  <section class="welcome">
+    <h2>Bienvenue sur Rayon</h2>
+    <p>Ton back-office Vinted : stock, prix, annonces, stats. Tout reste sur ce téléphone.</p>
+    <div class="menu">
+      <button data-act="edit-lot"><span class="mi">📦</span><span><b>J'ai commandé un lot</b><small>Box, ballot, chine : note le coût, puis saisis les pièces à la réception</small></span></button>
+      <button data-act="new-art"><span class="mi">🏷</span><span><b>J'ai des pièces à vendre</b><small>Ajoute-les une par une, l'app calcule le prix et écrit l'annonce</small></span></button>
+      <button data-act="demo-on"><span class="mi">${IC.spark}</span><span><b>Voir l'app remplie</b><small>Mode démo avec des données d'exemple, rien n'est touché</small></span></button>
+    </div>
+    <p class="hint" style="margin-top:14px">Ensuite : une fois par semaine, captures de ton profil Vinted → Relevé, et l'app te dit quoi baisser et quoi republier.</p>
+  </section>`;
   return `
   <section class="hero" aria-label="Bénéfice net">
     <div class="lab">Bénéfice net</div>
     <div class="big">${fmtSigned(s.net)}</div>
-    <div class="sub">${s.reste>0?`Encore ${fmtE(s.reste)} de ventes pour rembourser ta mise`:`Mise remboursée, tout le reste est du bonus`}</div>
+    <div class="sub">${s.out<=0?"Ajoute un lot ou des pièces pour commencer":s.reste>0?`Encore ${fmtE(s.reste)} de ventes pour rembourser ta mise`:`Mise remboursée, tout le reste est du bonus`}</div>
     <div class="bar"><span style="width:${recPct}%"></span></div>
     <div class="row"><span>${fmtE0(s.ca)} encaissés</span><span>${recPct} % de ${fmtE0(s.out)} dépensés</span></div>
   </section>
@@ -1612,7 +1635,7 @@ function viewHome(){
   `;
 }
 
-function photoBoxHTML(img){ return img?`${img}<span class="photo-zoom">⤢ Voir en grand</span><span class="photo-tools"><button type="button" class="photo-chg" data-act="studio">✨ Studio</button><label class="photo-chg" for="fPhoto">📷 Changer</label></span>`:`<label class="photo-add" for="fPhoto">📷 Ajouter une photo</label><button type="button" class="photo-chg" data-act="studio" style="right:auto;left:8px">✨ Studio</button>` }
+function photoBoxHTML(img){ return img?`${img}<span class="photo-tools"><button type="button" class="photo-chg" data-act="studio" title="Studio">✨</button><label class="photo-chg" for="fPhoto">Changer</label></span>`:`<label class="photo-add" for="fPhoto">📷<br>Photo 1</label><button type="button" class="photo-chg" data-act="studio" style="right:auto;left:8px">✨</button>` }
 function artThumb(a){
   const init=esc((a.marque||a.type||"?").trim().charAt(0).toUpperCase());
   return `<div class="thumb">${a.photo?`<img data-photo="${a.id}" alt="">`:init}</div>`;
@@ -1873,19 +1896,21 @@ function artForm(a,opts={}){
      <div class="mini"><div class="l">Coût</div><div class="v">${fmtE(cost)}</div></div>
      <div class="mini"><div class="l">${sold?"Bénéfice":"Marge visée"}</div><div class="v ${sgn(sold?artProfit(a):num(a.prixAffiche)-cost)}">${sold?fmtSigned(artProfit(a)):has(a.prixAffiche)?fmtSigned(num(a.prixAffiche)-cost):"–"}</div></div>
      <div class="mini"><div class="l">${sold?"Vendu en":a.statut==="En ligne"?"En ligne":"Statut"}</div><div class="v">${sold||a.statut==="En ligne"?(daysOnline(a)!==null?daysOnline(a)+" j":"–"):a.statut}</div></div></div>
-   <div class="actgrid">
-     ${!sold?`<button type="button" class="btn sm pri" data-act="sell" data-id="${a.id}">✓ Vendu</button>`:""}
-     ${a.statut==="En stock"||a.statut==="Retourné"?`<button type="button" class="btn sm" data-act="publish" data-id="${a.id}">🚀 Mettre en ligne</button>`:""}
-     ${a.statut==="En ligne"?`<button type="button" class="btn sm ${(daysOnline(a)||0)>=db.settings.alerteJours?"warnb":""}" data-act="repost" data-id="${a.id}">🔁 Republier</button>`:""}
-     <button type="button" class="btn sm tag" data-act="annonce" data-id="${a.id}">${IC.spark} Annonce</button>
-     ${a.vintedUrl?`<a class="btn sm" href="${esc(a.vintedUrl)}" target="_blank" rel="noopener">↗ Vinted</a>`:""}
-     <button type="button" class="btn sm" data-act="dup-art" data-id="${a.id}">Dupliquer</button>
-   </div>`:""}
+   ${(()=>{ const P=[],S2=[];
+     if(a.statut==="En stock"||a.statut==="Retourné"){ P.push(`<button type="button" class="btn pri" data-act="publish" data-id="${a.id}">🚀 Mettre en ligne</button>`); P.push(`<button type="button" class="btn tag" data-act="annonce" data-id="${a.id}">${IC.spark} Annonce</button>`) }
+     else if(a.statut==="En ligne"||a.statut==="Réservé"){ P.push(`<button type="button" class="btn pri" data-act="sell" data-id="${a.id}">✓ Vendu</button>`); P.push(`<button type="button" class="btn tag" data-act="annonce" data-id="${a.id}">${IC.spark} Annonce</button>`) }
+     else { P.push(`<button type="button" class="btn" data-act="dup-art" data-id="${a.id}">⧉ Dupliquer</button>`); P.push(`<button type="button" class="btn tag" data-act="annonce" data-id="${a.id}">${IC.spark} Annonce</button>`) }
+     if(a.statut==="En ligne") S2.push(`<button type="button" class="lnk ${(daysOnline(a)||0)>=db.settings.alerteJours?"warn":""}" data-act="repost" data-id="${a.id}">🔁 Republier</button>`);
+     if(a.vintedUrl) S2.push(`<a class="lnk" href="${esc(a.vintedUrl)}" target="_blank" rel="noopener">↗ Voir sur Vinted</a>`);
+     if(!sold) S2.push(`<button type="button" class="lnk" data-act="dup-art" data-id="${a.id}">⧉ Dupliquer</button>`);
+     return `<div class="actgrid">${P.join("")}</div>${S2.length?`<div class="actlinks">${S2.join("")}</div>`:""}` })()}`:""}
   <form id="artForm" data-id="${a.id||""}" data-rafale="${opts.rafale?1:0}">
    <div class="seg2 seg4" role="tablist">${tab("fiche","Fiche",okFiche)}${tab("prix","Prix",okPrix)}${tab("details","Détails",okDet||true)}${tab("vente","Vente",true)}</div>
    <div class="fpane" data-pane="fiche" ${pane==="fiche"?"":"hidden"}>
-    <div class="photo" id="photoBox">${photoBoxHTML(a.photo?`<img data-photo="${a.id}" alt="Photo de l'article">`:"")}</div>
-    <input type="file" id="fPhoto" accept="image/*" hidden>
+    <div class="photo-row"><div class="photo" id="photoBox">${photoBoxHTML(a.photo?`<img data-photo="${a.id}" alt="Photo de l'article">`:"")}</div>
+    <div class="ph-side"><span class="lbl">Autres photos</span><div class="ph-strip" id="phStrip">${stripHTML(a)}</div></div></div>
+    <input type="file" id="fPhoto" accept="image/*" hidden><input type="file" id="fPhotos" accept="image/*" multiple hidden>
+    <span class="hint">La 1re = ta photo principale Vinted, elle sert à reconnaître la pièce dans les relevés.</span>
     <div class="fg" style="margin-top:14px"><span class="lbl">Marque</span>
       <input type="hidden" id="fMarque" value="${esc(a.marque||"")}">
       <button type="button" class="pickbtn ${a.marque?"":"empty"}" id="fMarqueBtn" data-act="pick-brand">${brandBtnHTML(a.marque)}</button></div>
@@ -1972,7 +1997,7 @@ const ST={img:null,zoom:1,x:0,y:0,bri:0,con:0,warm:0,sat:0,auto:true,badge:"",ra
 const ST_ADJ=["zoom","x","y","bri","con","warm","sat","auto","badge"];
 function stSnap(){ if(!ST.items[ST.cur]) return; const it=ST.items[ST.cur]; ST_ADJ.forEach(k=>it[k]=ST[k]) }
 function stSelect(i){ stSnap(); ST.cur=i; const it=ST.items[i]; if(!it){ST.img=null;return} ST.img=it.img; ST_ADJ.forEach(k=>ST[k]=it[k]) }
-function stAdd(img){ const it={img,zoom:1,x:0,y:0,bri:0,con:0,warm:0,sat:0,auto:true,badge:ST.items.length?"":ST.items.length===0&&ST.art&&brandName(ST.art.marque)?"complet":""}; ST.items.push(it); return ST.items.length-1 }
+function stAdd(img){ const it={img,zoom:1,x:0,y:0,bri:0,con:0,warm:0,sat:0,auto:true,badge:""}; ST.items.push(it); return ST.items.length-1 }
 function openStudio(art){ ST.art=art||{}; ST.img=null; ST.items=[]; ST.cur=0; Object.assign(ST,{zoom:1,x:0,y:0,bri:0,con:0,warm:0,sat:0,auto:true,badge:""});
   const src=pendingPhoto||null; const draw=()=>{ $("#studioBody").innerHTML=studioHTML(); const el=$("#studio"); el.hidden=false; requestAnimationFrame(()=>el.classList.add("on")); pushLayer("studio"); stDrawSoon() };
   const seed=d=>stLoad(d).then(()=>{ if(ST.img){ const i=stAdd(ST.img); stSelect(i) } draw() });
@@ -2038,7 +2063,7 @@ document.addEventListener("pointerup",e=>{ if(STG.pts.has(e.pointerId)){ STG.pts
 document.addEventListener("pointercancel",e=>STG.pts.delete(e.pointerId));
 /* ---------- Visionneuse photo ---------- */
 const LB={scale:1,x:0,y:0,pts:new Map(),d0:0,s0:1,x0:0,y0:0,cx:0,cy:0,moved:false,lastTap:0,startT:0};
-function openLightbox(src,title){ const lb=$("#lightbox"); if(!src) return; $("#lbImg").src=src; $("#lbTitle").textContent=title||""; lbReset(); lb.hidden=false; requestAnimationFrame(()=>lb.classList.add("on")); pushLayer("lightbox"); buzz(4) }
+function openLightbox(src,title,list,i){ const lb=$("#lightbox"); if(!src) return; LB.list=list&&list.length>1?list:null; LB.i=i||0; LB.title=title||""; $("#lbImg").src=src; $("#lbTitle").textContent=LB.list?`${LB.title}  ${LB.i+1}/${LB.list.length}`:LB.title; lbReset(); lb.hidden=false; requestAnimationFrame(()=>lb.classList.add("on")); pushLayer("lightbox"); buzz(4) }
 function closeLightbox(){ const lb=$("#lightbox"); if(lb.hidden) return; popLayer("lightbox"); lb.classList.remove("on"); setTimeout(()=>{lb.hidden=true;$("#lbImg").src=""},180) }
 function lbReset(){ LB.scale=1;LB.x=0;LB.y=0;lbApply() }
 function lbApply(){ $("#lbImg").style.transform=`translate(${LB.x}px,${LB.y}px) scale(${LB.scale})` }
@@ -2048,8 +2073,10 @@ $("#lightbox").addEventListener("pointerdown",e=>{ const lb=$("#lightbox"); if(e
   if(LB.pts.size===2){ const [a,b]=[...LB.pts.values()]; LB.d0=Math.hypot(a.x-b.x,a.y-b.y); LB.s0=LB.scale; LB.cx=(a.x+b.x)/2; LB.cy=(a.y+b.y)/2 } else { LB.x0=e.clientX-LB.x; LB.y0=e.clientY-LB.y } lb.classList.add("drag") });
 $("#lightbox").addEventListener("pointermove",e=>{ if(!LB.pts.has(e.pointerId)) return; const p=LB.pts.get(e.pointerId); if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>6) LB.moved=true; LB.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(LB.pts.size===2){ const [a,b]=[...LB.pts.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); const sc=Math.min(5,Math.max(1,LB.s0*d/(LB.d0||1))); lbZoomTo(sc,LB.cx,LB.cy) }
-  else if(LB.scale>1){ LB.x=e.clientX-LB.x0; LB.y=e.clientY-LB.y0; lbClamp(); lbApply() } });
+  else if(LB.scale>1){ LB.x=e.clientX-LB.x0; LB.y=e.clientY-LB.y0; lbClamp(); lbApply() }
+  else if(LB.list){ LB.x=(e.clientX-LB.x0)*.6; lbApply() } });
 function lbUp(e){ const lb=$("#lightbox"); if(!LB.pts.has(e.pointerId)) return; LB.pts.delete(e.pointerId); if(LB.pts.size){ const [a]=[...LB.pts.values()]; LB.x0=a.x-LB.x; LB.y0=a.y-LB.y; return } lb.classList.remove("drag");
+  if(LB.moved&&LB.scale<=1&&LB.list){ const dx=LB.x/.6; if(Math.abs(dx)>60){ LB.i=(LB.i+(dx<0?1:-1)+LB.list.length)%LB.list.length; $("#lbImg").src=LB.list[LB.i]; $("#lbTitle").textContent=`${LB.title}  ${LB.i+1}/${LB.list.length}`; buzz(4) } LB.x=0; lbApply(); return }
   if(!LB.moved&&Date.now()-LB.startT<400){ const now=Date.now(); if(now-LB.lastTap<300){ LB.lastTap=0; lbZoomTo(LB.scale>1?1:2.5,e.clientX,e.clientY) } else { LB.lastTap=now; setTimeout(()=>{ if(LB.lastTap===now){ LB.lastTap=0; if(LB.scale<=1) closeLightbox() } },300) } } }
 $("#lightbox").addEventListener("pointerup",lbUp); $("#lightbox").addEventListener("pointercancel",lbUp);
 $("#lightbox").addEventListener("click",e=>{ if(e.target.closest("#lbClose")) closeLightbox() });
@@ -2092,10 +2119,20 @@ function draftFromForm(base){
 function openArt(id,opts={}){
   const a=id?db.articles.find(x=>x.id===id):Object.assign({statut:"En stock",lotId:opts.lotId||"",etat:"Très bon état"},opts.preset||{});
   if(!a) return;
-  pendingPhoto=null;
+  pendingPhoto=null; pendingExtra=[]; pendingDel=[];
   openSheet(id?`${brandName(a.marque)||"Pièce"} · ${a.ref}`:opts.rafale?(()=>{const l=lotById(opts.lotId);const n=lotArts(l||{id:"_"}).length+1;const tot=l&&num(l.pieces)>0?` / ${num(l.pieces)}`:"";return `${l?l.ref:"Lot"} · pièce ${n}${tot}`})():"Nouvelle pièce",artForm(a,opts),null,artFooter(a,opts));
 }
-let pendingPhoto=null;
+let pendingPhoto=null, pendingExtra=[], pendingDel=[];
+function photoKeys(a){ const k=[]; if(a.photo) k.push(a.id); for(let i=1;i<=(a.pn||0);i++) k.push(a.id+":"+i); return k }
+async function articlePhotos(a){ const out=[]; for(const k of photoKeys(a)){ const d=await Photos.get(k); if(d) out.push({k,d}) } return out }
+function stripHTML(a){ const ex=[]; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+":"+i; if(!pendingDel.includes(k)) ex.push(`<span class="ph-th"><img data-photo="${k}" alt=""><button type="button" class="ph-x" data-act="ph-del" data-k="${k}" aria-label="Retirer">✕</button></span>`) }
+  pendingExtra.forEach((d,i)=>ex.push(`<span class="ph-th new"><img src="${d}" alt=""><button type="button" class="ph-x" data-act="ph-del" data-k="new:${i}" aria-label="Retirer">✕</button></span>`));
+  return `${ex.join("")}<label class="ph-th add" for="fPhotos">+</label>` }
+async function sharePhotos(a){ const ph=await articlePhotos(a); if(!ph.length){ toast("Aucune photo sur cette fiche"); return }
+  const base=`${(brandName(a.marque)||"piece").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${a.ref||""}`.toLowerCase();
+  const files=[]; for(let i=0;i<ph.length;i++){ const r=await fetch(ph[i].d); const bl=await r.blob(); files.push(new File([bl],`${base}-${i+1}.jpg`,{type:"image/jpeg"})) }
+  try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files,title:"Photos "+(brandName(a.marque)||"")}); return } }catch(e){ if(e&&e.name==="AbortError") return }
+  for(const f of files){ const u=URL.createObjectURL(f); const l=document.createElement("a"); l.href=u; l.download=f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000); await new Promise(r=>setTimeout(r,300)) } toast(`${files.length} photo${files.length>1?"s":""} enregistrée${files.length>1?"s":""}`) }
 
 async function compress(file){
   return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const M=1000;let w=img.width,h=img.height;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
@@ -2119,6 +2156,9 @@ async function saveArtForm(form,next){
   if(!id) a.ref=nextRef("a");
   Object.assign(a,d);
   if(pendingPhoto){ if(db===real){ const ok=await Photos.put(a.id,pendingPhoto); a.photo=ok; a.ph=null; if(!ok) toast("Photo non enregistrée sur cet appareil") } else {Photos.cache[a.id]=pendingPhoto;a.photo=true;a.ph=null} pendingPhoto=null }
+  if(pendingDel.length||pendingExtra.length){ const keep=[]; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+":"+i; if(!pendingDel.includes(k)){ const d=await Photos.get(k); if(d) keep.push(d) } }
+    for(const d of pendingExtra) keep.push(d); for(let i=1;i<=(a.pn||0);i++) await Photos.del(a.id+":"+i);
+    let n=0; for(const d of keep.slice(0,9)){ n++; const k=a.id+":"+n; if(db===real){ if(!(await Photos.put(k,d))){n--;break} } else Photos.cache[k]=d } a.pn=n; pendingExtra=[]; pendingDel=[] }
   if(!id) db.articles.push(a);
   save();
   if(next){ toast(`${a.ref} enregistrée`); openArt(null,{rafale:true,lotId:a.lotId,preset:{type:a.type,etat:a.etat}}); render(); return }
@@ -2153,28 +2193,30 @@ function publishSheet(a){
 }
 
 /* annonce sheet */
-const annState={ton:"pepite",seed:1};
+const annState={ton:"pepite",seed:1,done:{}};
 function annonceSheet(a,opts={}){
-  annState.seed=Math.floor(Math.random()*1e6); annState.repost=!!opts.repost;
+  annState.seed=Math.floor(Math.random()*1e6); annState.repost=!!opts.repost; annState.done={};
   const draw=()=>{
     const g=genAnnonce(a,annState.ton,annState.seed);
     const missing=[!a.marque&&"marque",!a.type&&"type",!a.taille&&"taille",!a.couleur&&"couleur",!a.matiere&&"matière",!(has(a.mesure1)||has(a.mesure2))&&"mesures"].filter(Boolean);
     $("#sheetBody").innerHTML=`
-      <div class="seg">${[["pepite","🔥 Pépite"],["clean","Sobre"],["express","Express"]].map(([k,l])=>`<button type="button" class="btn sm ${annState.ton===k?"pri":""}" data-act="ann-ton" data-v="${k}">${l}</button>`).join("")}</div>
+      <div class="seg">${[["pepite","Liste"],["clean","Compact"],["express","Express"]].map(([k,l])=>`<button type="button" class="btn sm ${annState.ton===k?"pri":""}" data-act="ann-ton" data-v="${k}">${l}</button>`).join("")}</div>
       ${missing.length?`<p class="hint" style="margin:10px 0 0">Plus c'est précis, plus ça vend : il manque ${missing.join(", ")}. <button class="btn sm" data-act="open-art" data-id="${a.id}" style="height:28px">Compléter</button></p>`:""}
-      <div class="out-h"><span class="lbl">Titre</span><button class="btn sm" data-act="copy" data-t="titre">${IC.copy} Copier</button></div>
-      <div class="out" id="oTitre">${esc(g.titre)}</div><div class="hint" style="margin:-6px 0 8px;display:flex;justify-content:space-between"><span>Marque + type + détail + taille : ce que tapent les acheteurs</span><span class="mono ${g.titre.length>50?"neg":""}">${g.titre.length}/50</span></div>
-      <div class="out-h"><span class="lbl">Description</span><button class="btn sm" data-act="copy" data-t="desc">${IC.copy} Copier</button></div>
+      <div class="out-h"><span class="lbl">Titre <span class="mono muted">${g.titre.length}/50</span></span></div>
+      <div class="out" id="oTitre">${esc(g.titre)}</div>
+      <div class="out-h"><span class="lbl">Description</span><button class="btn sm" data-act="ann-shuffle">↻ Autre version</button></div>
       <div class="out" id="oDesc">${esc(g.desc)}\n\n${esc(g.hashtags)}</div>
-      <div class="btns" style="margin-top:12px"><button class="btn" data-act="ann-shuffle">↻ Autre version</button><button class="btn" data-act="copy" data-t="all">${IC.copy} Tout copier</button></div>
+      <div class="steps">
+        ${photoKeys(a).length?`<button class="step ${annState.done.ph?"done":""}" data-act="ph-share" data-id="${a.id}"><i>1</i><span><b>${photoKeys(a).length>1?`Récupérer les ${photoKeys(a).length} photos`:"Récupérer la photo"}</b><small>vers tes Photos : sur Vinted, ajoute-les en premier, il pré-remplit le reste</small></span></button>`:`<div class="step"><i>1</i><span><b>Photos d'abord</b><small>sur Vinted, ajoute les photos en premier, il pré-remplit catégorie, marque, couleur</small></span></div>`}
+        <button class="step ${annState.done.titre?"done":""}" data-act="copy" data-t="titre"><i>2</i><span><b>Copier le titre</b><small>colle-le dans le champ « Titre »</small></span></button>
+        <button class="step ${annState.done.desc?"done":""}" data-act="copy" data-t="desc"><i>3</i><span><b>Copier la description</b><small>hashtags inclus, dans « Décris ton article »</small></span></button>
+      </div>
       ${annState.repost?`<div class="banner" style="margin-top:12px">🔁 <b>Republier</b> : supprime l'ancienne annonce sur Vinted${a.vintedUrl?` (<a href="${esc(a.vintedUrl)}" target="_blank" rel="noopener">l'ouvrir</a>)`:""}, puis publie-la à neuf avec ce texte et des photos passées au Studio. Elle repart en tête du feed « nouveautés ».</div>`:""}
-      <a class="btn pri block" style="margin-top:8px" id="vintedGo" href="${annState.repost?"https://www.vinted.fr/items/new":(a.vintedUrl||"https://www.vinted.fr/items/new")}" target="_blank" rel="noopener" data-act="vinted-go">${annState.repost?"🔁 Republier sur Vinted (copie le texte)":a.vintedUrl?"↗ Ouvrir mon annonce Vinted":"↗ Publier sur Vinted (copie le texte)"}</a>
-      <p class="hint" style="margin:6px 0 0">${a.vintedUrl?"Le texte est copié au passage, pratique pour mettre à jour l'annonce.":"Le titre et la description sont copiés, la page de dépôt Vinted s'ouvre. Colle le texte, ajoute tes photos, publie. Puis colle le lien de l'annonce dans la fiche."}</p>
-      <div class="sec tip"><b>Pour vendre plus vite</b><ul style="padding-left:18px;margin:6px 0 0">
-        <li>1re photo : la pièce entière, à plat ou portée, en lumière du jour sur fond neutre.</li>
-        <li>Photographie l'étiquette de marque, l'étiquette taille/matière et chaque défaut.</li>
-        <li>Prix conseillé : affiche ${fmtE0(suggestPrice(a).hi)}, accepte jusqu'à ${fmtE0(suggestPrice(a).lo)} en négo (plancher ${fmtE0(suggestPrice(a).e.floor)}).</li>
-        <li>Sans vente au bout de ${db.settings.alerteJours} jours : baisse de 10 à 15 % ou change la 1re photo.</li></ul></div>`;
+      <a class="btn pri block" style="margin-top:8px" id="vintedGo" href="${annState.repost?"https://www.vinted.fr/items/new":(a.vintedUrl||"https://www.vinted.fr/items/new")}" target="_blank" rel="noopener" data-act="vinted-go">${annState.repost?"🔁 Republier sur Vinted":a.vintedUrl?"↗ Ouvrir mon annonce Vinted":"↗ Ouvrir Vinted"}</a>
+      <details class="more" style="margin-top:12px"><summary>Sur Vinted, pense à remplir</summary><ul style="padding-left:18px;margin:6px 0 0;font-size:14px">
+        <li>Vérifie ce que Vinted a pré-rempli depuis les photos : catégorie la plus précise (Hommes › ${esc(a.type||"…")}), marque <b>depuis la liste</b>.</li>
+        <li>Taille, couleur, matière, état : chaque champ vide te sort des recherches filtrées.</li>
+        <li>Prix : affiche ${fmtE0(num(a.prixAffiche)||suggestPrice(a).hi)}, accepte jusqu'à ${fmtE0(suggestPrice(a).lo)}.</li></ul></details>`;
     a._ann=g;
   };
   openSheet(`Annonce · ${a.marque||a.type||"pièce"}`,"");
@@ -2346,7 +2388,8 @@ function demoPhoto(a){
 
 /* ================= events ================= */
 document.addEventListener("click",async e=>{
-  const ph=e.target.closest("img[data-photo],.photo img"); if(ph&&!e.target.closest("#lightbox")){ e.preventDefault(); e.stopPropagation(); const a=ph.dataset.photo?db.articles.find(x=>x.id===ph.dataset.photo):null; openLightbox(ph.src,a?[a.marque&&brandName(a.marque),a.type,a.taille].filter(Boolean).join(" · "):""); return }
+  const ph=e.target.closest("img[data-photo],.photo img,.ph-th img"); if(ph&&!e.target.closest("#lightbox")&&!e.target.closest(".ph-x")){ e.preventDefault(); e.stopPropagation(); const key=ph.dataset.photo||""; const a=key?db.articles.find(x=>x.id===key.split(":")[0]):null; const title=a?[a.marque&&brandName(a.marque),a.type,a.taille].filter(Boolean).join(" · "):"";
+    if(a){ articlePhotos(a).then(list=>{ const srcs=list.map(x=>x.d); const extra=pendingExtra.slice(); const all=srcs.concat(extra); const i=Math.max(0,all.findIndex(x=>x===ph.src)); openLightbox(all.length?all[i]:ph.src,title,all.length?all:[ph.src],i) }) } else openLightbox(ph.src,title); return }
   const nav=e.target.closest("[data-nav]"); if(nav){go(nav.dataset.nav);return}
   const opt=e.target.closest(".opt button:not([data-act])");
   if(opt){const g=opt.closest(".opt");if(g.dataset.multi)opt.classList.toggle("on");else{const was=opt.classList.contains("on");g.querySelectorAll("button").forEach(b=>b.classList.remove("on"));if(!was||["statut","lstatut","type","etat","cl","dcat","genre"].includes(g.dataset.opt))opt.classList.add("on")}
@@ -2406,19 +2449,21 @@ document.addEventListener("click",async e=>{
     case "st-apply-all": stSnap(); ST.items.forEach(it=>{["bri","con","warm","sat","auto"].forEach(k=>it[k]=ST[k])}); toast("Réglages appliqués à toutes les photos"); break;
     case "st-share": stShare(); break;
     case "st-use": stUse(); break;
-    case "vinted-go": { const g=annState.art&&annState.art._ann; if(g) copyText(g.titre+"\n\n"+g.desc+"\n\n"+g.hashtags); buzz(10);
+    case "vinted-go": { buzz(10);
       if(!annState.repost&&annState.art){ const a=db.articles.find(x=>x.id===annState.art.id); if(a&&(a.statut==="En stock"||a.statut==="Retourné")){ const prev={statut:a.statut,dateEnLigne:a.dateEnLigne}; a.statut="En ligne"; a.dateEnLigne=today(); if(!has(a.prixAffiche)) a.prixAffiche=suggestPrice(a).hi; save(); render(); setTimeout(()=>toastUndo("Passée « En ligne » automatiquement",()=>{Object.assign(a,prev);save();render()}),700) } }
       if(annState.repost&&annState.art){ const a=db.articles.find(x=>x.id===annState.art.id); if(a){ const prev={dateEnLigne:a.dateEnLigne,vintedUrl:a.vintedUrl,reposts:a.reposts||0}; a.dateEnLigne=today(); a.reposts=(a.reposts||0)+1; a.vintedUrl=""; save(); annState.repost=false; render(); setTimeout(()=>toastUndo(`Republiée (×${a.reposts}), compteur de jours remis à zéro`,()=>{Object.assign(a,prev);save();render()}),700) } } break }
     case "repost": { const a=A(); if(a) annonceSheet(a,{repost:true}); break }
     case "vt": vtSheet(); break;
+    case "ph-del": { const k=t.dataset.k; if(k.startsWith("new:")) pendingExtra.splice(+k.slice(4),1); else pendingDel.push(k); const f=$("#artForm"); const a=f&&f.dataset.id?db.articles.find(x=>x.id===f.dataset.id):{}; $("#phStrip").innerHTML=stripHTML(a||{}); hydratePhotos($("#phStrip")); e.stopPropagation(); break }
+    case "ph-share": { const a=A(); if(a){ sharePhotos(a); annState.done.ph=1; t.classList.add("done") } break }
     case "vt-clear": VT.items=[]; $("#sheetBody").innerHTML=vtHTML(); break;
     case "vt-assign": vtAssign(+t.dataset.i); break;
     case "vt-pick": { const fn=VT.pick; VT.pick=null; closePicker(); if(fn) fn(id); break }
     case "vt-save": vtSave(); break;
     case "plan-drop": { const a=A(); if(!a) break; const prev=a.prixAffiche; a.prixAffiche=num(t.dataset.p); save(); render(); copyText(String(a.prixAffiche)); setTimeout(()=>toastUndo(`Prix noté à ${fmtE0(a.prixAffiche)} (copié). Change-le sur Vinted.`,()=>{a.prixAffiche=prev;save();render()},a.vintedUrl||null),300); break }
-    case "copy": { const g=annState.art&&annState.art._ann; if(!g)break; const txt=t.dataset.t==="titre"?g.titre:t.dataset.t==="desc"?g.desc+"\n\n"+g.hashtags:g.titre+"\n\n"+g.desc+"\n\n"+g.hashtags; copyText(txt); break }
+    case "copy": { const g=annState.art&&annState.art._ann; if(!g)break; const txt=t.dataset.t==="titre"?g.titre:t.dataset.t==="desc"?g.desc+"\n\n"+g.hashtags:g.titre+"\n\n"+g.desc+"\n\n"+g.hashtags; copyText(txt); annState.done[t.dataset.t]=1; t.classList.add("done"); break }
     case "dup-art": { const a=A(); if(!a)break; const c=JSON.parse(JSON.stringify(a)); Object.assign(c,{id:uid(),ref:nextRef("a"),created:Date.now(),statut:"En stock",photo:false,dateEnLigne:"",dateVente:"",prixVente:"",frais:""}); db.articles.push(c); save(); toast(`${c.ref} créée`); openArt(c.id); render(); break }
-    case "del-art": if(t.classList.contains("armed")){const a=A();db.articles=db.articles.filter(x=>x.id!==id);if(a&&a.photo)Photos.del(id);save();closeSheet();render();toast("Pièce supprimée")}else{t.classList.add("armed");t.textContent="Appuie encore pour supprimer"} break;
+    case "del-art": if(t.classList.contains("armed")){const a=A();db.articles=db.articles.filter(x=>x.id!==id);if(a)photoKeys(a).forEach(k=>Photos.del(k));save();closeSheet();render();toast("Pièce supprimée")}else{t.classList.add("armed");t.textContent="Appuie encore pour supprimer"} break;
     case "use-sug": { const i=$("#fPrix"); if(i){i.value=t.dataset.v; i.dispatchEvent(new Event("input",{bubbles:true}))} break }
     case "filter": ui.filter=id||"Tous"; ui.q=""; if(ui.view!=="stock")go("stock"); else render(); break;
     case "search": ui.q=id||""; ui.filter="Tous"; go("stock"); break;
@@ -2474,6 +2519,7 @@ document.addEventListener("change",async e=>{
   if(e.target.id==="fMatiere"||e.target.id==="fLot") refreshSug();
   if(e.target.id==="vtFiles"&&e.target.files[0]){ const fs=[...e.target.files].slice(0,12); e.target.value=""; vtImport(fs); return }
   if(e.target.id==="stFile"&&e.target.files[0]){ stSnap(); let first=-1; for(const f of [...e.target.files].slice(0,10)){ await stLoad(URL.createObjectURL(f)); if(ST.img){ const i=stAdd(ST.img); if(first<0) first=i } } if(first>=0) stSelect(first); e.target.value=""; $("#studioBody").innerHTML=studioHTML(); stDrawSoon(); return }
+  if(e.target.id==="fPhotos"&&e.target.files[0]){ for(const f of [...e.target.files].slice(0,9)){ try{ pendingExtra.push(await compress(f)) }catch(_){} } e.target.value=""; const f=$("#artForm"); const a=f&&f.dataset.id?db.articles.find(x=>x.id===f.dataset.id):{}; $("#phStrip").innerHTML=stripHTML(a||{}); hydratePhotos($("#phStrip")); return }
   if(e.target.id==="fPhoto"&&e.target.files[0]){try{pendingPhoto=await compress(e.target.files[0]);$("#photoBox").innerHTML=photoBoxHTML(`<img src="${pendingPhoto}" alt="Photo de l'article">`)}catch(_){toast("Impossible de lire cette photo")}}
   if(e.target.id==="fileImport"&&e.target.files[0]){const r=new FileReader();r.onload=()=>doImport(r.result);r.readAsText(e.target.files[0]);e.target.value=""}
 });
