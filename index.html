@@ -1158,18 +1158,21 @@ let demo = null;
 let db = real;
 const ui = {view:"home", filter:"Tous", q:"", sort:"recent", charts:[]};
 
+const NUMF={articles:["prixAffiche","prixVente","frais","cout","mesure1","mesure2","prixNeuf","minAnnonce","minEnvoi"],lots:["prix","reduction","port","poids","pieces"],depenses:["montant"],temps:["minutes"]};
+function normalizeNums(d){ for(const k in NUMF){ (d[k]||[]).forEach(o=>{ for(const f of NUMF[k]){ const v=o[f]; if(typeof v==="string"){ const t=v.trim(); if(t===""){ o[f]=""; continue } const n=parseFloat(t.replace(",",".")); o[f]=isFinite(n)?n:"" } } }) } return d }
 function load(){
-  try{const s=localStorage.getItem(KEY); if(s){const d=JSON.parse(s); return migrate(d)}}catch(e){}
+  let s=null; try{ s=localStorage.getItem(KEY) }catch(e){}
+  if(s){ try{ const d=JSON.parse(s); return migrate(d) }catch(e){ try{ localStorage.setItem(KEY+".bad."+Date.now(),s) }catch(_){} setTimeout(()=>toast("Données illisibles : copie conservée, contacte le support"),800); return Object.assign(JSON.parse(JSON.stringify(SEED)),{_readonly:true}) } }
   return JSON.parse(JSON.stringify(SEED));
 }
-function migrate(d){
+function migrate(d){ try{ normalizeNums(d) }catch(e){}
   d.settings=Object.assign({},SEED.settings,d.settings||{});
   ["lots","articles","depenses","temps"].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.seq=d.seq||{a:d.articles.length,l:d.lots.length};
   return d;
 }
 function save(){
-  if(db!==real) return;
+  if(db!==real||real._readonly) return; try{ normalizeNums(real) }catch(e){}
   try{localStorage.setItem(KEY,JSON.stringify(real))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}
 }
 try{navigator.storage && navigator.storage.persist && navigator.storage.persist()}catch(e){}
@@ -1181,9 +1184,10 @@ const Photos = {
     return new Promise((res,rej)=>{ try{ const r=indexedDB.open("rayon-photos",1);
       r.onupgradeneeded=()=>r.result.createObjectStore("p");
       r.onsuccess=()=>{this._db=r.result;res(this._db)}; r.onerror=()=>rej(r.error);}catch(e){rej(e)} }) },
-  async put(id,data){ try{const d=await this.open(); await new Promise((res,rej)=>{const t=d.transaction("p","readwrite");t.objectStore("p").put(data,id);t.oncomplete=res;t.onerror=()=>rej(t.error)}); this.cache[id]=data; return true}catch(e){return false} },
+  async put(id,data){ for(let i=0;i<2;i++){ try{const d=await this.open(); await new Promise((res,rej)=>{const t=d.transaction("p","readwrite");t.objectStore("p").put(data,id);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}); this.cache[id]=data; return true}catch(e){ this._db=null; await new Promise(r=>setTimeout(r,150)) } } return false },
   async get(id){ if(this.cache[id]) return this.cache[id]; try{const d=await this.open(); return await new Promise(res=>{const r=d.transaction("p").objectStore("p").get(id); r.onsuccess=()=>{this.cache[id]=r.result||null;res(r.result||null)}; r.onerror=()=>res(null)})}catch(e){return null} },
-  async del(id){ delete this.cache[id]; try{const d=await this.open(); d.transaction("p","readwrite").objectStore("p").delete(id)}catch(e){} }
+  async clear(){ this.cache={}; try{const d=await this.open(); await new Promise(res=>{const t=d.transaction("p","readwrite");t.objectStore("p").clear();t.oncomplete=res;t.onerror=res;t.onabort=res})}catch(e){} },
+  async del(id){ delete this.cache[id]; try{const d=await this.open(); await new Promise((res)=>{const t=d.transaction("p","readwrite");t.objectStore("p").delete(id);t.oncomplete=res;t.onerror=res;t.onabort=res})}catch(e){} }
 };
 
 /* ================= helpers ================= */
@@ -1742,7 +1746,7 @@ function render(){
   hydratePhotos($("#main"));
   updChrono();
 }
-async function hydratePhotos(root){ for(const img of root.querySelectorAll("img[data-photo]")){ const d=await Photos.get(img.dataset.photo); if(d) img.src=d; else img.parentElement.textContent="•" } }
+async function hydratePhotos(root){ if(!root) return; for(const img of root.querySelectorAll("img[data-photo]")){ if(img.src&&img.src.startsWith("data:")) continue; const d=await Photos.get(img.dataset.photo); if(d) img.src=d; else if(img.parentElement) img.parentElement.textContent="•" } }
 
 /* ================= charts ================= */
 function destroyCharts(){ui.charts.forEach(c=>{try{c.destroy()}catch(e){}});ui.charts=[]}
@@ -2128,15 +2132,24 @@ async function articlePhotos(a){ const out=[]; for(const k of photoKeys(a)){ con
 function stripHTML(a){ const ex=[]; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+":"+i; if(!pendingDel.includes(k)) ex.push(`<span class="ph-th"><img data-photo="${k}" alt=""><button type="button" class="ph-x" data-act="ph-del" data-k="${k}" aria-label="Retirer">✕</button></span>`) }
   pendingExtra.forEach((d,i)=>ex.push(`<span class="ph-th new"><img src="${d}" alt=""><button type="button" class="ph-x" data-act="ph-del" data-k="new:${i}" aria-label="Retirer">✕</button></span>`));
   return `${ex.join("")}<label class="ph-th add" for="fPhotos">+</label>` }
-async function sharePhotos(a){ const ph=await articlePhotos(a); if(!ph.length){ toast("Aucune photo sur cette fiche"); return }
+function dataURLtoBlob(d){ const i=d.indexOf(","); const bin=atob(d.slice(i+1)); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++) u[j]=bin.charCodeAt(j); return new Blob([u],{type:"image/jpeg"}) }
+async function sharePhotos(a){ const keys=photoKeys(a); const ph=keys.map(k=>({k,d:Photos.cache[k]})).filter(x=>x.d); // cache pré-chargé à l'ouverture de l'annonce
+  if(ph.length<keys.length){ const full=await articlePhotos(a); ph.length=0; ph.push(...full) }
+  if(!ph.length){ toast("Aucune photo sur cette fiche"); return }
   const base=`${(brandName(a.marque)||"piece").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${a.ref||""}`.toLowerCase();
-  const files=[]; for(let i=0;i<ph.length;i++){ const r=await fetch(ph[i].d); const bl=await r.blob(); files.push(new File([bl],`${base}-${i+1}.jpg`,{type:"image/jpeg"})) }
+  const files=ph.map((x,i)=>new File([dataURLtoBlob(x.d)],`${base}-${i+1}.jpg`,{type:"image/jpeg"}));
   try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files,title:"Photos "+(brandName(a.marque)||"")}); return } }catch(e){ if(e&&e.name==="AbortError") return }
   for(const f of files){ const u=URL.createObjectURL(f); const l=document.createElement("a"); l.href=u; l.download=f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000); await new Promise(r=>setTimeout(r,300)) } toast(`${files.length} photo${files.length>1?"s":""} enregistrée${files.length>1?"s":""}`) }
 
+/* Compression photo : via URL d'objet (pas de base64 géant en mémoire), décodage séquentiel, 2 tentatives.
+   Sur iPhone, décoder plusieurs HEIC de 12 Mpx à la suite peut échouer silencieusement : on retente et on signale. */
 async function compress(file){
-  return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const M=1000;let w=img.width,h=img.height;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
-    const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);res(c.toDataURL("image/jpeg",.75))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)});
+  const M=1000; const once=()=>new Promise((res,rej)=>{ const url=URL.createObjectURL(file); const img=new Image(); let done=false;
+    const fin=(fn)=>{ if(done) return; done=true; URL.revokeObjectURL(url); fn() };
+    img.onload=()=>fin(()=>{ try{ let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height; if(!w||!h) throw new Error("vide"); const k=Math.min(1,M/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
+      const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(img,0,0,w,h); const out=c.toDataURL("image/jpeg",.78); c.width=c.height=1; if(out.length<2000) throw new Error("canvas vide"); res(out) }catch(e){ rej(e) } });
+    img.onerror=()=>fin(()=>rej(new Error("décodage"))); img.src=url; setTimeout(()=>fin(()=>rej(new Error("délai"))),20000) });
+  try{ return await once() }catch(e){ await new Promise(r=>setTimeout(r,250)); return await once() }
 }
 
 async function saveArtForm(form,next){
@@ -2158,7 +2171,7 @@ async function saveArtForm(form,next){
   if(pendingPhoto){ if(db===real){ const ok=await Photos.put(a.id,pendingPhoto); a.photo=ok; a.ph=null; if(!ok) toast("Photo non enregistrée sur cet appareil") } else {Photos.cache[a.id]=pendingPhoto;a.photo=true;a.ph=null} pendingPhoto=null }
   if(pendingDel.length||pendingExtra.length){ const keep=[]; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+":"+i; if(!pendingDel.includes(k)){ const d=await Photos.get(k); if(d) keep.push(d) } }
     for(const d of pendingExtra) keep.push(d); for(let i=1;i<=(a.pn||0);i++) await Photos.del(a.id+":"+i);
-    let n=0; for(const d of keep.slice(0,9)){ n++; const k=a.id+":"+n; if(db===real){ if(!(await Photos.put(k,d))){n--;break} } else Photos.cache[k]=d } a.pn=n; pendingExtra=[]; pendingDel=[] }
+    let n=0, lost=0; for(const d of keep.slice(0,19)){ const k=a.id+":"+(n+1); if(db===real){ if(await Photos.put(k,d)) n++; else lost++ } else { Photos.cache[k]=d; n++ } } a.pn=n; pendingExtra=[]; pendingDel=[]; if(lost) setTimeout(()=>toast(`${lost} photo${lost>1?"s":""} non enregistrée${lost>1?"s":""} : stockage plein ?`),600) }
   if(!id) db.articles.push(a);
   save();
   if(next){ toast(`${a.ref} enregistrée`); openArt(null,{rafale:true,lotId:a.lotId,preset:{type:a.type,etat:a.etat}}); render(); return }
@@ -2195,7 +2208,7 @@ function publishSheet(a){
 /* annonce sheet */
 const annState={ton:"pepite",seed:1,done:{}};
 function annonceSheet(a,opts={}){
-  annState.seed=Math.floor(Math.random()*1e6); annState.repost=!!opts.repost; annState.done={};
+  annState.seed=Math.floor(Math.random()*1e6); annState.repost=!!opts.repost; annState.done={}; photoKeys(a).forEach(k=>Photos.get(k));
   const draw=()=>{
     const g=genAnnonce(a,annState.ton,annState.seed);
     const missing=[!a.marque&&"marque",!a.type&&"type",!a.taille&&"taille",!a.couleur&&"couleur",!a.matiere&&"matière",!(has(a.mesure1)||has(a.mesure2))&&"mesures"].filter(Boolean);
@@ -2388,7 +2401,7 @@ function demoPhoto(a){
 
 /* ================= events ================= */
 document.addEventListener("click",async e=>{
-  const ph=e.target.closest("img[data-photo],.photo img,.ph-th img"); if(ph&&!e.target.closest("#lightbox")&&!e.target.closest(".ph-x")){ e.preventDefault(); e.stopPropagation(); const key=ph.dataset.photo||""; const a=key?db.articles.find(x=>x.id===key.split(":")[0]):null; const title=a?[a.marque&&brandName(a.marque),a.type,a.taille].filter(Boolean).join(" · "):"";
+  const ph=e.target.closest("img[data-photo],.photo img,.ph-th img"); if(ph&&!e.target.closest("#lightbox")&&!e.target.closest(".ph-x")&&!e.target.closest("#pickList")&&!e.target.closest(".vt-row")&&!e.target.closest(".plan-row")){ e.preventDefault(); e.stopPropagation(); const key=ph.dataset.photo||""; const a=key?db.articles.find(x=>x.id===key.split(":")[0]):null; const title=a?[a.marque&&brandName(a.marque),a.type,a.taille].filter(Boolean).join(" · "):"";
     if(a){ articlePhotos(a).then(list=>{ const srcs=list.map(x=>x.d); const extra=pendingExtra.slice(); const all=srcs.concat(extra); const i=Math.max(0,all.findIndex(x=>x===ph.src)); openLightbox(all.length?all[i]:ph.src,title,all.length?all:[ph.src],i) }) } else openLightbox(ph.src,title); return }
   const nav=e.target.closest("[data-nav]"); if(nav){go(nav.dataset.nav);return}
   const opt=e.target.closest(".opt button:not([data-act])");
@@ -2484,7 +2497,7 @@ document.addEventListener("click",async e=>{
     case "exp-csv": toast(download(`rayon-articles-${today()}.csv`,exportCSV(),"text/csv;charset=utf-8")?"CSV téléchargé":"Téléchargement bloqué ici"); break;
     case "imp-file": $("#fileImport").click(); break;
     case "imp-txt": doImport(val("impTxt")); break;
-    case "reset": if(t.classList.contains("armed")){try{localStorage.removeItem(KEY)}catch(_){} real=JSON.parse(JSON.stringify(SEED));db=real;save();closeSheet();go("home");toast("Tout est effacé")}else{t.classList.add("armed");t.textContent="Appuie encore pour tout effacer"} break;
+    case "reset": if(t.classList.contains("armed")){try{localStorage.removeItem(KEY)}catch(_){} Photos.clear(); real=JSON.parse(JSON.stringify(SEED));db=real;save();closeSheet();go("home");toast("Tout est effacé")}else{t.classList.add("armed");t.textContent="Appuie encore pour tout effacer"} break;
     case "chrono": chronoToggle(); break;
     case "chrono-cancel": db.chrono=null; save(); closeSheet(); updChrono(); break;
     case "demo-on": demo=makeDemo(); db=demo; closeSheet(); go("home"); toast("Mode démo"); break;
@@ -2519,7 +2532,10 @@ document.addEventListener("change",async e=>{
   if(e.target.id==="fMatiere"||e.target.id==="fLot") refreshSug();
   if(e.target.id==="vtFiles"&&e.target.files[0]){ const fs=[...e.target.files].slice(0,12); e.target.value=""; vtImport(fs); return }
   if(e.target.id==="stFile"&&e.target.files[0]){ stSnap(); let first=-1; for(const f of [...e.target.files].slice(0,10)){ await stLoad(URL.createObjectURL(f)); if(ST.img){ const i=stAdd(ST.img); if(first<0) first=i } } if(first>=0) stSelect(first); e.target.value=""; $("#studioBody").innerHTML=studioHTML(); stDrawSoon(); return }
-  if(e.target.id==="fPhotos"&&e.target.files[0]){ for(const f of [...e.target.files].slice(0,9)){ try{ pendingExtra.push(await compress(f)) }catch(_){} } e.target.value=""; const f=$("#artForm"); const a=f&&f.dataset.id?db.articles.find(x=>x.id===f.dataset.id):{}; $("#phStrip").innerHTML=stripHTML(a||{}); hydratePhotos($("#phStrip")); return }
+  if(e.target.id==="fPhotos"&&e.target.files[0]){ const files=[...e.target.files].slice(0,19); e.target.value=""; let ko=0; const lab=$("#phStrip").parentElement.querySelector(".lbl");
+    for(let i=0;i<files.length;i++){ if(lab) lab.textContent=`Autres photos · ${i+1}/${files.length}…`; try{ pendingExtra.push(await compress(files[i])) }catch(_){ ko++ } await new Promise(r=>setTimeout(r,30)) }
+    if(lab) lab.textContent="Autres photos"; const f=$("#artForm"); const a=f&&f.dataset.id?db.articles.find(x=>x.id===f.dataset.id):{}; $("#phStrip").innerHTML=stripHTML(a||{}); hydratePhotos($("#phStrip"));
+    toast(ko?`${files.length-ko} photo${files.length-ko>1?"s":""} ajoutée${files.length-ko>1?"s":""}, ${ko} impossible${ko>1?"s":""} à lire (réessaie-les une par une)`:`${files.length} photo${files.length>1?"s":""} ajoutée${files.length>1?"s":""}, pense à Enregistrer`); return }
   if(e.target.id==="fPhoto"&&e.target.files[0]){try{pendingPhoto=await compress(e.target.files[0]);$("#photoBox").innerHTML=photoBoxHTML(`<img src="${pendingPhoto}" alt="Photo de l'article">`)}catch(_){toast("Impossible de lire cette photo")}}
   if(e.target.id==="fileImport"&&e.target.files[0]){const r=new FileReader();r.onload=()=>doImport(r.result);r.readAsText(e.target.files[0]);e.target.value=""}
 });
