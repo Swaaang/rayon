@@ -1165,7 +1165,7 @@ function load(){
   if(s){ try{ const d=JSON.parse(s); return migrate(d) }catch(e){ try{ localStorage.setItem(KEY+".bad."+Date.now(),s) }catch(_){} setTimeout(()=>toast("Données illisibles : copie conservée, contacte le support"),800); return Object.assign(JSON.parse(JSON.stringify(SEED)),{_readonly:true}) } }
   return JSON.parse(JSON.stringify(SEED));
 }
-function migrate(d){ try{ normalizeNums(d) }catch(e){}
+function migrate(d){ try{ normalizeNums(d) }catch(e){} (d.articles||[]).forEach(a=>{ delete a.ph; delete a.ph2; delete a.ph3; delete a.ps });
   d.settings=Object.assign({},SEED.settings,d.settings||{});
   ["lots","articles","depenses","temps"].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.seq=d.seq||{a:d.articles.length,l:d.lots.length};
@@ -1413,80 +1413,128 @@ function genAnnonce(a,ton,seed){
 /* ================= Relevé Vinted : import de captures d'écran =================
    Tesseract.js (OCR dans le navigateur) lit prix / vues / favoris de chaque vignette du profil Vinted,
    puis on reconnaît la pièce en comparant la vignette aux photos stockées (dHash). Rien ne quitte le téléphone. */
-const VT={worker:null,loading:null,items:[],busy:false};
+const VT={worker:null,loading:null,items:[],busy:false,ps:new Map()};
 function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[src="${src}"]`)) return res(); const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("load "+src)); document.head.appendChild(s) }) }
 async function vtWorker(){ if(VT.worker) return VT.worker; if(VT.loading) return VT.loading;
   VT.loading=(async()=>{ await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"); const w=await Tesseract.createWorker("fra",1,{}); VT.worker=w; return w })();
   return VT.loading }
 function imgFromFile(f){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(f); const im=new Image(); im.onload=()=>{URL.revokeObjectURL(u);res(im)}; im.onerror=rej; im.src=u }) }
 function imgFromSrc(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src }) }
-/* dHash 9x8 sur une zone : retourne 64 bits en hex */
-function dhash(im,sx,sy,sw,sh){ const c=document.createElement("canvas"); c.width=9; c.height=8; const g=c.getContext("2d"); g.imageSmoothingEnabled=true; g.drawImage(im,sx,sy,sw,sh,0,0,9,8); const d=g.getImageData(0,0,9,8).data; let bits=""; for(let y=0;y<8;y++){ for(let x=0;x<8;x++){ const i=(y*9+x)*4, j=i+4; const l1=d[i]*.3+d[i+1]*.59+d[i+2]*.11, l2=d[j]*.3+d[j+1]*.59+d[j+2]*.11; bits+=l1>l2?"1":"0" } } return bits }
-function hamming(a,b){ if(!a||!b||a.length!==b.length) return 64; let n=0; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) n++; return n }
-/* empreinte d'une photo d'article : carré centré (comme la vignette Vinted), sans le quart bas gauche (badge Studio) */
-function photoHash(im){ const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height; const sz=Math.min(w,h); const sx=(w-sz)/2, sy=(h-sz)/2; return dhash(im,sx,sy,sz,sz*.82) }
-async function articleHash(a){ if(a.ph&&a.ph2) return a.ph; if(!a.photo) return null; const d=await Photos.get(a.id); if(!d) return null; try{ const im=await imgFromSrc(d); a.ph=photoHash(im); const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,sz=Math.min(w,h); a.ph2=dhash(im,(w-sz)/2,(h-sz)/2,sz,sz); a.ph3=dhash(im,0,0,w,h); return a.ph }catch(e){ return null } }
-const VT_INT=s=>{ s=String(s||"").replace(/[Oo]/g,"0").replace(/[^\d]/g,""); return s?parseInt(s,10):0 };
-/* lit une capture : renvoie [{price,v,f,sold,tile(dataURL),hash}] */
+/* Signature d'image 12x15 RGB (540 octets) : robuste au redimensionnement, à la compression et aux petits décalages.
+   Format : "<première ligne valide>:<base64>" (les vignettes coupées en haut de capture n'ont que leurs lignes du bas). */
+const VT_SW=12, VT_SH=15, VT_AR=1.284;
+function vtSigOf(src,sx,sy,sw,sh,full){ // full = vignette entière ; sinon on aligne sur le bas
+  const FH=sw*VT_AR, hh=full?sh:Math.min(sh,FH); const fy=full?0:1-hh/FH; // part manquante en haut
+  const c1=document.createElement("canvas"); c1.width=VT_SW*16; c1.height=VT_SH*16; let g=c1.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.fillStyle="#808080"; g.fillRect(0,0,c1.width,c1.height);
+  g.drawImage(src,sx,sy+(sh-hh),sw,hh,0,c1.height*fy,c1.width,c1.height*(1-fy));
+  const c2=document.createElement("canvas"); c2.width=VT_SW*4; c2.height=VT_SH*4; g=c2.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(c1,0,0,c2.width,c2.height);
+  const d=g.getImageData(0,0,c2.width,c2.height).data; const D=c1.getContext("2d").getImageData(0,0,c1.width,c1.height).data; let s="";
+  for(let y=0;y<VT_SH;y++) for(let x=0;x<VT_SW;x++){ let r=0,gg=0,b=0; for(let j=0;j<4;j++) for(let i=0;i<4;i++){ const k=((y*4+j)*c2.width+x*4+i)*4; r+=d[k]; gg+=d[k+1]; b+=d[k+2] }
+    let m=0,q=0; for(let j=0;j<16;j++) for(let i=0;i<16;i++){ const k=((y*16+j)*c1.width+x*16+i)*4; const l=D[k]*.3+D[k+1]*.59+D[k+2]*.11; m+=l; q+=l*l } m/=256; const sd=Math.sqrt(Math.max(0,q/256-m*m)); // texture locale (carreaux, rayures, uni)
+    s+=String.fromCharCode(Math.round(r/16),Math.round(gg/16),Math.round(b/16),Math.min(255,Math.round(sd*4))) }
+  return Math.min(VT_SH-3,Math.ceil(VT_SH*fy-.05))+":"+btoa(s) }
+function vtSigParse(s){ if(!s||typeof s!=="string") return null; const i=s.indexOf(":"); if(i<1) return null; try{ const b=atob(s.slice(i+1)); if(b.length!==VT_SW*VT_SH*4) return null; return {r:+s.slice(0,i)||0,b} }catch(e){ return null } }
+/* distance entre deux signatures : 0 = identiques, ~0.15 = même photo recadrée, >0.5 = autre pièce */
+function vtSigDist(A,B){ const a=vtSigParse(A), b=vtSigParse(B); if(!a||!b) return 9; const r0=Math.max(a.r,b.r); const n=(VT_SH-r0)*VT_SW; if(n<VT_SW*3) return 9;
+  let ma=0,mb=0,ch=0,tx=0; const la=new Float32Array(n), lb=new Float32Array(n);
+  for(let k=0;k<n;k++){ const i=(r0*VT_SW+k)*4; const ar=a.b.charCodeAt(i),ag=a.b.charCodeAt(i+1),ab=a.b.charCodeAt(i+2), br=b.b.charCodeAt(i),bg=b.b.charCodeAt(i+1),bb=b.b.charCodeAt(i+2);
+    la[k]=ar*.3+ag*.59+ab*.11; lb[k]=br*.3+bg*.59+bb*.11; ma+=la[k]; mb+=lb[k]; ch+=Math.abs((ar-ag)-(br-bg))+Math.abs((ab-ag)-(bb-bg)); tx+=Math.abs(a.b.charCodeAt(i+3)-b.b.charCodeAt(i+3)) }
+  ma/=n; mb/=n; let sab=0,saa=0,sbb=0,ad=0; for(let k=0;k<n;k++){ const x=la[k]-ma,y=lb[k]-mb; sab+=x*y; saa+=x*x; sbb+=y*y; ad+=Math.abs(la[k]-lb[k]) }
+  const ncc=sab/(Math.sqrt(saa*sbb)+1e-6);
+  return (1-ncc)/2 + ch/n/255*1.5 + ad/n/255*.5 + tx/n/255*1.5 }
+function vtPhotoSigs(im){ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height; if(!w||!h) return []; let cw=w,chh=w*VT_AR; if(chh>h){ chh=h; cw=h/VT_AR } return [1,.92,.84].map(z=>vtSigOf(im,(w-cw*z)/2,(h-chh*z)/2,cw*z,chh*z,true)) } // 3 cadrages : photo retouchée ou recadrée avant Vinted
+/* signatures des photos d'une pièce (principale + 5 premières), recadrées au centre au format de la vignette Vinted */
+async function articleSigs(a){ const keys=photoKeys(a).slice(0,6); const kk=keys.join("|"); const c=VT.ps.get(a.id); if(c&&c.k===kk) return c.s; const s=[];
+  for(const k of keys){ try{ const d=await Photos.get(k); if(!d) continue; const im=await imgFromSrc(d); s.push(...vtPhotoSigs(im)) }catch(e){} }
+  VT.ps.set(a.id,{k:kk,s}); return s }
+const VT_INT=s=>{ s=String(s||"").replace(/[OoQD]/g,"0").replace(/[Il|T!i\]\[]/g,"1").replace(/[^\d]/g,""); return s?parseInt(s,10):null };
+function vtMedianLum(px,W,H){ const xs=[Math.max(1,Math.round(W*.012)),Math.min(W-2,Math.round(W*.988))]; const v=[]; for(const x of xs) for(let y=2;y<H;y+=7){ const i=(y*W+x)*4; v.push(px[i]*.3+px[i+1]*.59+px[i+2]*.11) } v.sort((a,b)=>a-b); return v[v.length>>1]||255 }
+/* repère la photo de l'annonce au-dessus d'un prix, en lisant les pixels (marche en mode clair, sombre, capture entière ou recadrée) */
+function vtTile(px,W,H,pw){ const h=Math.max(14,pw.y1-pw.y0); const at=(x,y)=>{ const i=(Math.max(0,Math.min(H-1,y|0))*W+Math.max(0,Math.min(W-1,x|0)))*4; return [px[i],px[i+1],px[i+2]] };
+  const sm=[]; for(let k=0;k<5;k++) sm.push(at(Math.max(1,pw.x0-h*.3),pw.y0+h*(.1+.2*k))); const med=j=>sm.map(p=>p[j]).sort((a,b)=>a-b)[2]; const B=[med(0),med(1),med(2)];
+  const isBg=(x,y)=>{ const p=at(x,y); return Math.abs(p[0]-B[0])+Math.abs(p[1]-B[1])+Math.abs(p[2]-B[2])<24 };
+  // bas de la photo
+  let yb=-1; for(let y=pw.y0-2;y>pw.y0-h*4&&y>2;y--){ let n=0,t=0; for(let x=pw.x0;x<Math.min(W,pw.x0+h*6);x+=4){ t++; if(!isBg(x,y)) n++ } if(t&&n/t>.5){ yb=y; break } }
+  if(yb<0) return null;
+  const ys=[]; for(let k=2;k<=9;k++){ const y=yb-k*h; if(y>1) ys.push(y) } if(ys.length<3) return {x:Math.max(0,Math.round(pw.x0-h*.63)),y:0,w:Math.min(W,Math.round(h*14.6)),h:yb,cut:true,tiny:true};
+  const gap=x=>{ let n=0; for(const y of ys) if(isBg(x,y)) n++; return n>=ys.length-(ys.length>=6?1:0) };
+  let xl=0; for(let x=pw.x0;x>=0;x--){ if(gap(x)&&gap(x-1)){ xl=x+1; break } }
+  let xr=W; for(let x=Math.min(W-1,pw.x0+h*6);x<W;x++){ if(gap(x)&&gap(x+1)&&gap(x+2)){ xr=x; break } }
+  let w=xr-xl; if(w<h*8||w>h*21){ xl=Math.max(0,Math.round(pw.x0-h*.63)); w=Math.min(W-xl,Math.round(h*14.6)) }
+  // haut de la photo
+  const maxH=Math.round(w*1.36); let yt=Math.max(0,yb-maxH), run=0;
+  for(let y=yb-h*3;y>=Math.max(0,yb-maxH);y--){ let n=0,t=0; for(let x=xl+w*.1;x<xl+w*.9;x+=w/24){ t++; if(isBg(x,y)) n++ } if(n/t>=.9){ run++; if(run>=3){ yt=y+3; break } } else run=0; if(y===0) yt=0 }
+  const th=yb-yt+1; return {x:xl,y:yt,w,h:th,cut:th<w*1.25,tiny:th<w*.3} }
+/* lit une capture : renvoie [{price,v,f,sold,tile(dataURL),sig}] */
 async function vtParseShot(file){ const im=await imgFromFile(file); const W=im.naturalWidth, H=im.naturalHeight; const w=await vtWorker();
-  const src=document.createElement("canvas"); src.width=W; src.height=H; src.getContext("2d").drawImage(im,0,0);
-  const {data}=await w.recognize(src); const words=data.words.map(x=>({t:x.text.trim(),x0:x.bbox.x0,y0:x.bbox.y0,x1:x.bbox.x1,y1:x.bbox.y1}));
-  const col=x=>x<W/2?0:1; const out=[];
-  const prices=words.filter(x=>/^\d{1,4}[,.]\d{2}$/.test(x.t)&&words.some(y=>/€/.test(y.t)&&Math.abs(y.y0-x.y0)<30&&y.x0>x.x1-5&&y.x0<x.x1+60));
-  for(const pw of prices){ const c=col(pw.x0); const inCol=y=>col(y.x0)===c;
-    const below=words.filter(y=>inCol(y)&&y.y0>pw.y1-5&&y.y0<pw.y1+W*.14);
-    const grab=(re)=>{ const kw=below.find(y=>re.test(y.t)); if(!kw) return 0; const m=kw.t.match(/^(\d+|[Oo])/); if(m) return VT_INT(m[1]); const prev=below.filter(y=>Math.abs(y.y0-kw.y0)<16&&y.x1<=kw.x0+4).sort((a,b)=>b.x1-a.x1)[0]; return prev?VT_INT(prev.t):0 };
+  const src=document.createElement("canvas"); src.width=W; src.height=H; const sg=src.getContext("2d",{willReadFrequently:true}); sg.drawImage(im,0,0); const px=sg.getImageData(0,0,W,H).data;
+  const dark=vtMedianLum(px,W,H)<110;
+  // image envoyée à la lecture : niveaux de gris, texte foncé sur fond clair (on inverse le mode sombre)
+  const ocrCanvas=(inv)=>{ const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d"); const id=g.createImageData(W,H); const o=id.data; for(let i=0;i<px.length;i+=4){ let l=px[i]*.3+px[i+1]*.59+px[i+2]*.11; if(inv) l=255-l; o[i]=o[i+1]=o[i+2]=l; o[i+3]=255 } g.putImageData(id,0,0); return c };
+  const read=async(inv)=>{ const {data}=await w.recognize(ocrCanvas(inv)); const words=(data.words||[]).map(x=>({t:x.text.trim(),x0:x.bbox.x0,y0:x.bbox.y0,x1:x.bbox.x1,y1:x.bbox.y1})).filter(x=>x.t);
+    const prices=[]; for(const x of words){ const m=x.t.replace(/[Oo]/g,"0").match(/^(\d{1,4}[,.]\d{2})(€?)$/); if(!m) continue; const hh=x.y1-x.y0; if(m[2]||words.some(y=>/^€/.test(y.t)&&Math.abs(y.y0-x.y0)<hh&&y.x0>x.x0+hh&&y.x0<x.x1+hh*2)) prices.push(Object.assign({p:num(m[1])},x)) }
+    return {words,prices} };
+  let R=await read(dark); if(!R.prices.length) R=await read(!dark);
+  const {words,prices}=R; const out=[];
+  for(const pw of prices){ const h=Math.max(14,pw.y1-pw.y0);
+    const below=words.filter(y=>y.y0>pw.y1-6&&y.y0<pw.y1+h*3.4&&y.x0>pw.x0-h&&y.x0<pw.x0+h*9);
+    const grab=(re)=>{ const kw=below.filter(y=>re.test(y.t)).sort((a,b)=>a.y0-b.y0)[0]; if(!kw) return null; const pre=kw.t.replace(re,""); if(pre){ const n=VT_INT(pre); if(n!=null) return n }
+      const prev=below.filter(y=>y!==kw&&Math.abs(y.y0-kw.y0)<h*.6&&y.x1<=kw.x0+4).sort((a,b)=>b.x1-a.x1)[0]; const n=prev?VT_INT(prev.t):null; return n==null?0:n };
     const v=grab(/vues?$/i), f=grab(/favoris?$/i);
-    const sold=words.some(y=>inCol(y)&&/^vendus?$/i.test(y.t)&&y.y1<=pw.y0+5&&y.y0>pw.y0-W*.12);
-    const tw=Math.round(W*.46), tx=c===0?Math.round(W*.02):Math.round(W*.52), ty1=Math.round(pw.y0-W*.035), ty0=ty1-tw;
-    if(ty0<0) continue; // vignette coupée en haut de capture
-    const cv=document.createElement("canvas"); cv.width=cv.height=160; cv.getContext("2d").drawImage(im,tx,ty0,tw,tw,0,0,160,160);
-    const inTile=words.filter(y=>y.x0>=tx-4&&y.x1<=tx+tw+4&&y.y0>=ty0&&y.y1<=ty1+4).map(y=>y.t).join(" ");
-    out.push({price:num(pw.t),v,f,sold,tile:cv.toDataURL("image/jpeg",.7),hash:dhash(im,tx,ty0,tw,tw*.82),hashFull:dhash(im,tx,ty0,tw,tw),text:inTile,y:pw.y0,c}) }
+    const T=vtTile(px,W,H,pw);
+    const sold=!!T&&words.some(y=>/^vendus?$/i.test(y.t)&&y.x0>=T.x&&y.x1<=T.x+T.w&&y.y0>=T.y&&y.y1<=T.y+T.h+4);
+    if(v==null&&f==null&&!sold) continue; // bloc coupé par le bas de l'écran : chiffres illisibles, on ignore
+    let tile="",sig=null,text="",sigz=[];
+    if(T&&!T.tiny){ const cv=document.createElement("canvas"); cv.width=cv.height=160; const sq=Math.min(T.w,T.h); cv.getContext("2d").drawImage(im,T.x+(T.w-sq)/2,T.y+(T.h-sq)*(T.cut?1:.4),sq,sq,0,0,160,160); tile=cv.toDataURL("image/jpeg",.7);
+      sig=vtSigOf(im,T.x,T.y,T.w,T.h,!T.cut); if(!T.cut) sigz=[.92,.84].map(z=>vtSigOf(im,T.x+T.w*(1-z)/2,T.y+T.h*(1-z)/2,T.w*z,T.h*z,true)); text=words.filter(y=>y.x0>=T.x-4&&y.x1<=T.x+T.w+4&&y.y0>=T.y&&y.y1<=T.y+T.h+4).map(y=>y.t).join(" ") }
+    out.push({price:pw.p,v:v||0,f:f||0,sold,tile,sig,sigz,text,cut:!!(T&&T.cut),rect:T}) }
   return out }
-/* associe chaque vignette à une pièce */
-async function vtMatch(items){ const cands=db.articles.filter(a=>!isSold(a)&&a.statut!=="Invendable"); for(const a of cands) await articleHash(a);
-  const taken=new Set(); const scored=[];
-  for(const it of items){ const txt=norm(it.text||"");
-    for(const a of cands){ const d=a.ph?Math.min(hamming(it.hash,a.ph),hamming(it.hashFull,a.ph2||""),hamming(it.hashFull,a.ph3||"")):64;
-      const pm=num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-it.price)<.01;
-      const bn=norm(brandName(a.marque)||""); const bm=!!(bn&&bn.length>=3&&txt.includes(bn)); // badge Studio lu dans la vignette
-      const sm=!!(a.taille&&new RegExp("taille\\s*"+norm(a.taille)+"(\\b|$)").test(txt));
-      const score=d-(pm?10:0)-(bm?25:0)-(sm?8:0);
-      const samePrice=cands.filter(x=>Math.abs(num(x.prixAffiche)-it.price)<.01).length;
-      const ok=d<=20||(pm&&d<=34)||(bm&&(pm||sm||d<=40))||(pm&&samePrice===1&&(!a.ph||d<=44));
-      scored.push({it,a,d,pm,bm,score,ok}) } }
-  scored.sort((x,y)=>x.score-y.score);
-  for(const sc of scored){ if(sc.it.a||taken.has(sc.a.id)||!sc.ok) continue; sc.it.a=sc.a; sc.it.d=sc.d; taken.add(sc.a.id) }
+/* associe chaque vignette à une pièce : vignette déjà apprise > photo de la fiche > prix unique */
+async function vtMatch(items){ const cands=db.articles.filter(a=>!isSold(a)&&a.statut!=="Invendable"); const PS=new Map(); for(const a of cands) PS.set(a.id,await articleSigs(a));
+  const scored=[];
+  for(const it of items){ const txt=" "+norm(it.text||"")+" "; const row=[];
+    for(const a of cands){ const dl=it.sig&&a.vs?vtSigDist(it.sig,a.vs):9; let dp=9; if(it.sig) for(const s of PS.get(a.id)||[]){ dp=Math.min(dp,vtSigDist(it.sig,s)); for(const z of it.sigz||[]) dp=Math.min(dp,vtSigDist(z,s)+.02) }
+      const pm=num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-it.price)<.01; const lp=!!(a.vt&&Math.abs(num(a.vt.p)-it.price)<.01); // même prix qu'au dernier relevé
+      const bn=norm(brandName(a.marque)||""); const bm=!!(bn&&bn.length>=4&&txt.includes(" "+bn+" ")); // marque lue sur la photo (logo, étiquette)
+      const d=Math.min(dl,dp+.05); row.push({it,a,dl,dp,d,pm,lp,bm}) }
+    row.sort((x,y)=>x.d-y.d); const samePrice=row.filter(x=>x.pm).length, itSame=items.filter(x=>x.price===it.price).length;
+    row.forEach((r,k)=>{ const margin=k===0&&row.length>1?row[1].d-r.d:(k===0?9:0);
+      r.ok=r.dl<.12||(r.dl<.3&&(r.pm||r.lp))||r.dp<.3||(r.dp<.62&&r.pm&&margin>=.06)||(r.pm&&r.bm)||(r.pm&&samePrice===1&&itSame===1); // prix unique des deux côtés
+      r.score=r.d>8?(r.pm?(r.bm?.5:.7):2):r.d-(r.pm||r.lp?.05:0)-(r.bm?.05:0); scored.push(r) }) }
+  scored.sort((x,y)=>x.score-y.score); const taken=new Set(VT.items.filter(x=>x.a&&!items.includes(x)).map(x=>x.a.id));
+  for(const sc of scored){ if(sc.it.a||taken.has(sc.a.id)||!sc.ok) continue; sc.it.a=sc.a; sc.it.d=sc.d; sc.it.weak=sc.d>=.62&&!(sc.pm&&sc.bm); taken.add(sc.a.id) }
   return items }
 function vtSheet(){ VT.items=[]; openSheet("Relevé Vinted",vtHTML()); }
 function vtHTML(){ const it=VT.items; const last=db.articles.map(a=>a.vt&&a.vt.d).filter(Boolean).sort().pop();
-  return `<p class="muted" style="margin:0 0 10px;font-size:14px">Fais des captures de ton profil Vinted (onglet Annonces) et importe-les ici : l'app lit prix, vues et favoris de chaque pièce et les reconnaît sur la photo. Rien n'est envoyé nulle part.${last?` Dernier relevé : ${fmtD(last)}.`:""}</p>
+  return `<p class="muted" style="margin:0 0 10px;font-size:14px">Fais défiler ton profil Vinted (onglet Annonces), prends des captures d'écran entières, sans recadrer, et importe-les toutes d'un coup : l'app lit prix, vues et favoris de chaque annonce et retrouve la pièce. Rien n'est envoyé nulle part.${last?` Dernier relevé : ${fmtD(last)}.`:""}</p>
    <input type="file" id="vtFiles" accept="image/*" multiple hidden>
    <div class="btns"><label class="btn pri" for="vtFiles">📸 Importer des captures</label>${it.length?`<button type="button" class="btn" data-act="vt-clear">Vider</button>`:""}</div>
    <div id="vtProg" class="hint" style="margin-top:8px" hidden></div>
    ${it.length?`<div class="vt-list" style="margin-top:12px">${it.map((x,i)=>[x,i]).sort((p,q)=>(p[0].a?1:0)-(q[0].a?1:0)).map(([x,i])=>{ const a=x.a; const prev=a&&a.vt; const dv=prev?x.v-prev.v:null, df=prev?x.f-prev.f:null;
-     return `<div class="vt-row ${a?"":"nomatch"}"><img src="${x.tile}" alt=""><div class="vt-mid"><b>${a?esc(brandName(a.marque)||"Sans marque")+" · "+esc(a.ref):"Pièce non reconnue"}</b><small>${fmtE0(x.price)}${a&&num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-x.price)>.01?` (était ${fmtE0(num(a.prixAffiche))})`:""} · 👁 ${x.v}${dv?` <i class="${dv>0?"pos":""}">${dv>0?"+":""}${dv}</i>`:""} · ♥ ${x.f}${df?` <i class="${df>0?"pos":""}">${df>0?"+":""}${df}</i>`:""}${x.sold?" · <b class='pos'>vendu sur Vinted</b>":""}</small></div><button type="button" class="btn sm" data-act="vt-assign" data-i="${i}">${a?"Changer":"Associer"}</button></div>` }).join("")}</div>
+     return `<div class="vt-row ${a?"":"nomatch"}">${x.tile?`<img src="${x.tile}" alt="">`:`<span class="thumb" style="width:52px;height:52px;flex:none"></span>`}<div class="vt-mid"><b>${a?esc(brandName(a.marque)||"Sans marque")+" · "+esc(a.ref):"À associer"}</b><small>${fmtE0(x.price)}${a&&num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-x.price)>.01?` (était ${fmtE0(num(a.prixAffiche))})`:""} · 👁 ${x.v}${dv?` <i class="${dv>0?"pos":""}">${dv>0?"+":""}${dv}</i>`:""} · ♥ ${x.f}${df?` <i class="${df>0?"pos":""}">${df>0?"+":""}${df}</i>`:""}${x.sold?" · <b class='pos'>vendu sur Vinted</b>":""}${a&&x.weak?" · <b>à vérifier</b>":""}</small></div><button type="button" class="btn sm" data-act="vt-assign" data-i="${i}">${a?"Changer":"Associer"}</button></div>` }).join("")}</div>
    <div class="btns" style="margin-top:12px"><button type="button" class="btn pri block" data-act="vt-save">Enregistrer ${it.filter(x=>x.a).length} relevé${it.filter(x=>x.a).length>1?"s":""}</button></div>
-   <p class="hint">Les pièces marquées « vendu sur Vinted » passeront en Réservé (tu confirmes Vendu à la réception). Les prix affichés sont mis à jour d'après Vinted.</p>`:""}` }
+   <p class="hint">${it.some(x=>!x.a)?"Une pièce « À associer » : choisis-la une fois, l'app retient sa vignette et la reconnaîtra toute seule aux prochains relevés. ":""}Les pièces « vendu sur Vinted » passent en Réservé. Les prix sont mis à jour d'après Vinted.</p>`:""}` }
 async function vtImport(files){ if(VT.busy) return; VT.busy=true; const prog=$("#vtProg"); prog.hidden=false; let n=0;
   try{ prog.textContent="Chargement du moteur de lecture (une seule fois)…"; await vtWorker();
     const items=[]; for(const f of files){ n++; prog.textContent=`Lecture de la capture ${n}/${files.length}…`; try{ items.push(...await vtParseShot(f)) }catch(e){ console.error("vt",e&&e.message||e) } }
-    prog.textContent="Reconnaissance des pièces…"; await vtMatch(items);
-    // dédoublonne (une pièce vue sur deux captures qui se chevauchent)
-    const seen=new Set(); VT.items=[...VT.items,...items.filter(x=>{ if(x.a){ if(seen.has(x.a.id)) return false; seen.add(x.a.id) } return true })];
-    for(const x of VT.items) if(x.a) seen.add(x.a.id);
+    // dédoublonne : la même annonce vue sur deux captures qui se chevauchent (on garde la vignette entière)
+    const same=(x,y)=>x.price===y.price&&x.sig&&y.sig&&vtSigDist(x.sig,y.sig)<.12; const uniq=[];
+    for(const x of items){ if(VT.items.some(y=>same(x,y))) continue; const j=uniq.findIndex(y=>same(x,y)); if(j<0) uniq.push(x); else if(uniq[j].cut&&!x.cut) uniq[j]=x }
+    prog.textContent="Reconnaissance des pièces…"; await vtMatch(uniq);
+    const seen=new Set(VT.items.filter(x=>x.a).map(x=>x.a.id)); for(const x of uniq){ if(x.a){ if(seen.has(x.a.id)) x.a=null; else seen.add(x.a.id) } }
+    VT.items=[...VT.items,...uniq];
     prog.hidden=true; $("#sheetBody").innerHTML=vtHTML();
     if(!items.length) toast("Aucune annonce lue : prends la capture de la grille d'annonces du profil");
   }catch(e){ prog.textContent="Lecture impossible : "+(e.message||e) } finally{ VT.busy=false } }
 function vtAssign(i){ const it=VT.items[i]; const L=db.articles.filter(a=>!isSold(a)&&a.statut!=="Invendable"&&!VT.items.some((y,j)=>j!==i&&y.a&&y.a.id===a.id));
-  openPickerList("Quelle pièce ?",L.map(a=>({id:a.id,label:`${brandName(a.marque)||"Sans marque"} · ${a.type||""} ${a.taille||""} · ${has(a.prixAffiche)?fmtE0(num(a.prixAffiche)):""}`,photo:a.photo?a.id:null})),id=>{ it.a=db.articles.find(a=>a.id===id)||null; it.d=0; $("#sheetBody").innerHTML=vtHTML(); hydratePhotos($("#sheetBody")) }) }
+  openPickerList("Quelle pièce ?",L.map(a=>({id:a.id,label:`${brandName(a.marque)||"Sans marque"} · ${a.type||""} ${a.taille||""} · ${has(a.prixAffiche)?fmtE0(num(a.prixAffiche)):""}`,photo:a.photo?a.id:null})),id=>{ it.a=db.articles.find(a=>a.id===id)||null; it.d=0; it.weak=false; $("#sheetBody").innerHTML=vtHTML(); hydratePhotos($("#sheetBody")) }) }
 function openPickerList(title,rows,onPick){ const el=$("#picker"); const q=$("#pickQ"); q.value=""; q.placeholder=title; q.parentElement.style.pointerEvents="none"; VT.pick=onPick;
   $("#pickList").innerHTML=rows.map(r=>`<button type="button" class="pk-row" data-act="vt-pick" data-id="${r.id}">${r.photo?`<span class="thumb" style="width:40px;height:40px"><img data-photo="${r.photo}"></span>`:""}<span>${esc(r.label)}</span></button>`).join("")||`<p class="hint">Aucune pièce disponible.</p>`;
   el.hidden=false; requestAnimationFrame(()=>el.classList.add("on")); pushLayer("picker"); hydratePhotos($("#pickList")) }
 function vtSave(){ const d=today(); let n=0, sold=0, priced=0;
   for(const it of VT.items){ const a=it.a; if(!a) continue; n++;
     if(num(a.prixAffiche)>0&&Math.abs(num(a.prixAffiche)-it.price)>.01){ a.prixAffiche=it.price; priced++ } else if(!has(a.prixAffiche)) a.prixAffiche=it.price;
+    if(it.sig&&(!it.cut||!a.vs)) a.vs=it.sig; // on retient la vignette Vinted : reconnue d'office au prochain relevé
     a.vt={v:it.v,f:it.f,p:it.price,d}; a.vh=(a.vh||[]).filter(h=>h.d!==d); a.vh.push({d,v:it.v,f:it.f,p:it.price}); if(a.vh.length>40) a.vh=a.vh.slice(-40);
     if(a.statut==="En stock"){ a.statut="En ligne"; if(!a.dateEnLigne) a.dateEnLigne=d }
     if(it.sold&&a.statut==="En ligne"){ a.statut="Réservé"; sold++ } }
@@ -2168,10 +2216,11 @@ async function saveArtForm(form,next){
   if(!d.marque&&!d.type){toast("Indique au moins une marque ou un type");return}
   if(!id) a.ref=nextRef("a");
   Object.assign(a,d);
-  if(pendingPhoto){ if(db===real){ const ok=await Photos.put(a.id,pendingPhoto); a.photo=ok; a.ph=null; if(!ok) toast("Photo non enregistrée sur cet appareil") } else {Photos.cache[a.id]=pendingPhoto;a.photo=true;a.ph=null} pendingPhoto=null }
+  if(pendingPhoto){ if(db===real){ const ok=await Photos.put(a.id,pendingPhoto); a.photo=ok; if(!ok) toast("Photo non enregistrée sur cet appareil") } else {Photos.cache[a.id]=pendingPhoto;a.photo=true} pendingPhoto=null }
   if(pendingDel.length||pendingExtra.length){ const keep=[]; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+":"+i; if(!pendingDel.includes(k)){ const d=await Photos.get(k); if(d) keep.push(d) } }
     for(const d of pendingExtra) keep.push(d); for(let i=1;i<=(a.pn||0);i++) await Photos.del(a.id+":"+i);
     let n=0, lost=0; for(const d of keep.slice(0,19)){ const k=a.id+":"+(n+1); if(db===real){ if(await Photos.put(k,d)) n++; else lost++ } else { Photos.cache[k]=d; n++ } } a.pn=n; pendingExtra=[]; pendingDel=[]; if(lost) setTimeout(()=>toast(`${lost} photo${lost>1?"s":""} non enregistrée${lost>1?"s":""} : stockage plein ?`),600) }
+  VT.ps.delete(a.id);
   if(!id) db.articles.push(a);
   save();
   if(next){ toast(`${a.ref} enregistrée`); openArt(null,{rafale:true,lotId:a.lotId,preset:{type:a.type,etat:a.etat}}); render(); return }
