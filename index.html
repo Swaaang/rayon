@@ -1380,7 +1380,7 @@ function genAnnonce(a,ton,seed){
   const SYN={"Chemise":"chemise manches longues","Sweat":"sweatshirt col rond crewneck","Hoodie":"sweat à capuche hoodie","Pull":"pull maille knit","Gilet / Zip":"gilet zippé","Cardigan":"gilet cardigan","T-shirt":"tee shirt tshirt","Polo":"polo manches courtes","Veste":"veste jacket","Blouson":"blouson bomber","Veste en jean":"veste en jean denim jacket","Veste en cuir":"veste cuir perfecto","Doudoune":"doudoune puffer","Parka":"parka manteau","Manteau":"manteau coat","Trench":"trench imperméable","Blazer":"veste de costume blazer","Costume":"costume suit","Jean":"jean denim","Pantalon":"pantalon","Chino":"chino pantalon","Jogging":"jogging survêtement pantalon de sport","Short":"short bermuda","Baskets":"baskets sneakers","Running":"running chaussures de sport","Chaussures de ville":"chaussures de ville derbies","Mocassins":"mocassins loafers","Bottes / Bottines":"bottes bottines boots","Sac à dos":"sac à dos backpack","Sac banane":"sac banane bum bag","Cravate":"cravate soie","Montre":"montre watch","Lunettes de soleil":"lunettes de soleil sunglasses","Maillot de foot":"maillot football jersey"};
   const kw=[...new Set([typeL,marque,modele,SYN[type]||"",coul,a.matiere?a.matiere.toLowerCase():"",a.taille?"taille "+a.taille:"",fit,det.includes("Vintage")?"vintage":"",a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme",br?br.style:""].filter(Boolean).join(" ").toLowerCase().split(/\s+/))].join(" ");
   // phrase de recherche : les mots que tapent les acheteurs, dans une vraie phrase
-  const genreW=a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme";
+  const genreW=a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":a.genre==="Unisexe"?"unisexe":"homme";
   const synS=(SYN[type]||typeL).replace("manches longues",det.includes("Manches courtes")?"manches courtes":"manches longues");
   const synW=synS.split(" ").filter(w=>w!==typeL&&!typeL.includes(w));
   // une seule phrase descriptive, riche en mots-clés, puis uniquement ce qui n'y est pas déjà
@@ -1415,14 +1415,14 @@ function genAnnonce(a,ton,seed){
   const EN_M={"coton":"cotton","laine":"wool","lin":"linen","cuir":"leather","soie":"silk","cachemire":"cashmere","velours":"corduroy"};
   const EN_D={"Col camionneur":"camionneur demizip halfzip quarterzip","Zippé":"zip zippé","Capuche":"capuche hooded","Col V":"colv vneck","Col roulé":"colroulé turtleneck","À carreaux":"carreaux checked plaid","Rayé":"rayé striped","Oversize":"oversize","Coupe ajustée":"slimfit","Vintage":"vintage","Grand logo":"logo","Manches courtes":"manchescourtes","Épais et chaud":"chaud"};
   if(br) br.tags.forEach(x=>tags.add("#"+x)); if(marque){ T(marque); const w=norm(marque).split(" "); if(w.length>1) T(w[0]) }
-  tags.add("#"+t.tag); T(typeL); if(marque) T(typeL+" "+marque); T(typeL+" "+genreW);
+  tags.add("#"+t.tag); T(typeL); if(marque) T(typeL+" "+marque); if(a.genre==="Unisexe"){ T(typeL+" femme"); T(typeL+" homme") } else T(typeL+" "+genreW);
   (SYN[type]||"").split(" ").forEach(w=>{ if(w.length>3&&!["manches","longues","courtes","rond","sport"].includes(w)) T(w) }); (EN_T[type]||"").split(" ").filter(Boolean).forEach(T);
   det.forEach(d=>(EN_D[d]||"").split(" ").filter(Boolean).forEach(T));
   if(modele) T(modele);
   coul.split(" ").forEach(w=>{ if(w.length>2){ T(w); if(EN_C[w]) T(EN_C[w]) } }); if(coul.includes(" ")) T(coul);
   if(matT){ T(matT); const m0=matT.split(" ")[0]; if(EN_M[m0]) T(EN_M[m0]) }
   if(a.taille&&!/^P\d/.test(a.taille)){ tags.add("#taille"+a.taille.replace(/\s+/g,"")); tags.add("#"+a.taille.replace(/\s+/g,"")) }
-  T(genreW); if(br&&br.style) br.style.split(/[ ,\/]+/).forEach(w=>{ if(w.length>3) T(w) });
+  T(genreW); if(a.genre==="Unisexe"){ T("mixte"); T("femme"); T("homme") } if(br&&br.style) br.style.split(/[ ,\/]+/).forEach(w=>{ if(w.length>3) T(w) });
   if(t.warm&&coldSeason){ tags.add("#hiver"); tags.add("#automne") } else if(!t.warm&&!coldSeason) tags.add("#été");
   const hashtags=[...tags].slice(0,ton==="express"?8:30).join(" ");
   const clean=x=>x.replace(/[—–]/g,",").replace(/ ,/g,",").replace(/ {2,}/g," ").replace(/ ([.,])/g,"$1").replace(/\n{3,}/g,"\n\n");
@@ -2318,9 +2318,9 @@ async function copyText(t,btn){
 /* ================= Photo portée (IA) : prompt ChatGPT adapté à la pièce =================
    L'app ne génère rien elle-même : elle prépare le prompt, envoie la photo vers ChatGPT par le partage du téléphone,
    puis range le résultat dans la fiche comme photo 1 de l'annonce. */
-function genPromptPorte(a){
+function genPromptPorte(a,who){
   const type=a.type||"Vêtement", det=a.details||[], grp=(TYPE_GROUPS.find(x=>x[1].includes(type))||["Hauts"])[0];
-  const femme=a.genre==="Femme", un=femme?"une femme":"un homme", Qui=femme?"Femme":"Homme", il="lui";
+  const femme=who?who==="Femme":a.genre==="Femme", un=femme?"une femme":"un homme", Qui=femme?"Femme":"Homme", il="lui";
   const coul=(a.couleur||"").toLowerCase(), mat=(a.matiere||"").toLowerCase(), modele=(a.modele||"").trim(), taille=(a.taille||"").replace(/^P(\d)/,"$1");
   const habit=["Hauts","Vestes & manteaux","Bas","Robes & jupes"].includes(grp)||["Maillot de bain","Pyjama","Peignoir"].includes(type);
   const same=[`même couleur${coul?" ("+coul+")":""}`,`même matière${mat?" ("+mat+")":""} et même texture`];
@@ -2346,7 +2346,9 @@ function genPromptPorte(a){
   else if(grp==="Sacs & maroquinerie"){ porte="Porté naturellement (à l'épaule, en bandoulière ou à la main selon le modèle), tenue unie et neutre."; cadre="Cadrage coupé sous le cou jusqu'aux hanches" }
   else { porte="Porté naturellement, tenue unie et neutre autour."; cadre="Cadrage serré sur l'article, coupé sous le cou" }
   if(habit&&taille) L.push(`- L'article est une taille ${taille} : il garde sa vraie longueur et sa vraie largeur, comme sur la photo d'origine.${fit}`);
-  L.push(`- ${Qui} ${habit&&taille?`qui porte du ${taille}, carrure correspondante : l'article ${il} va normalement, ni serré ni trop grand`:"de corpulence moyenne"}. ${grp==="Chaussures"?"Debout.":"Debout, de face, bras le long du corps."}`);
+  const cross=femme&&a.genre!=="Femme"&&a.genre!=="Enfant"&&habit&&taille; // pièce homme ou unisexe montrée sur une femme
+  if(cross) L.push(`- C'est une taille ${taille} homme, portée oversize par une femme : épaules tombantes, manches un peu longues, ample au buste. Ne la dessine pas ajustée.`);
+  L.push(`- ${Qui} ${cross?"de corpulence moyenne":habit&&taille?`qui porte du ${taille}, carrure correspondante : l'article ${il} va normalement, ni serré ni trop grand`:"de corpulence moyenne"}. ${grp==="Chaussures"?"Debout.":"Debout, de face, bras le long du corps."}`);
   L.push(`- ${porte}${bas?" "+bas:""}`);
   L.push(`- ${cadre} : la tête et le visage ne doivent PAS apparaître, même partiellement.`);
   const clair=/blanc|écru|ecru|crème|beige|ciel|clair|jaune|rose|lilas|menthe/.test(coul);
@@ -2354,11 +2356,11 @@ function genPromptPorte(a){
   L.push("- Format portrait 3:4, article centré et entièrement visible.");
   return L.join("\n").replace(/[—–]/g,",") }
 function porteSrcKey(a){ return photoKeys(a).find(k=>k!==a.iaK)||null }
-function porteSheet(a){ const src=porteSrcKey(a); if(src) Photos.get(src); const p=genPromptPorte(a); a._porte=p;
+function porteSheet(a,who){ const src=porteSrcKey(a); if(src) Photos.get(src); who=who||a._who||(a.genre==="Femme"?"Femme":"Homme"); a._who=who; const p=genPromptPorte(a,who); a._porte=p;
   openSheet(`Photo portée · ${a.marque||a.type||"pièce"}`,`
     <p class="muted" style="margin:0 0 10px;font-size:14px">ChatGPT habille un mannequin sans visage avec ta pièce, à partir de ta photo. Ouvre une <b>nouvelle conversation par pièce</b>, sinon il mélange les vêtements.</p>
     ${a.iaK?`<div class="banner" style="margin-bottom:10px">✓ Une photo portée est déjà rangée dans cette fiche. En ajouter une autre la remplace comme photo 1.</div>`:""}
-    <div class="out-h"><span class="lbl">Prompt pour cette pièce</span></div>
+    <div class="out-h"><span class="lbl">Prompt pour cette pièce</span><span style="display:flex;gap:6px">${["Homme","Femme"].map(g=>`<button type="button" class="btn sm ${who===g?"pri":""}" data-act="porte-who" data-id="${a.id}" data-v="${g}">${g}</button>`).join("")}</span></div>
     <div class="out" id="oPrompt" style="max-height:220px;overflow:auto">${esc(p)}</div>
     <input type="file" id="porteFile" accept="image/*" hidden data-id="${a.id}">
     <div class="steps">
@@ -2595,6 +2597,7 @@ document.addEventListener("click",async e=>{
     case "reserve": { const a=A(); if(a){a.statut="Réservé";if(!a.dateEnLigne)a.dateEnLigne=today();save();closeSheet();render();toast("Marqué réservé")} break }
     case "annonce": { const a=A(); if(a) annonceSheet(a); break }
     case "porte": { const a=A(); if(a) porteSheet(a); break }
+    case "porte-who": { const a=A(); if(a) porteSheet(a,t.dataset.v); break }
     case "porte-copy": { const a=A(); if(a){ copyText(a._porte||genPromptPorte(a)); t.classList.add("done") } break }
     case "porte-share": { const a=A(); if(a){ porteShare(a); t.classList.add("done") } break }
     case "ann-ton": annState.ton=t.dataset.v; annState.draw(); break;
