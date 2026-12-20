@@ -1162,10 +1162,10 @@ const NUMF={articles:["prixAffiche","prixVente","frais","cout","mesure1","mesure
 function normalizeNums(d){ for(const k in NUMF){ (d[k]||[]).forEach(o=>{ for(const f of NUMF[k]){ const v=o[f]; if(typeof v==="string"){ const t=v.trim(); if(t===""){ o[f]=""; continue } const n=parseFloat(t.replace(",",".")); o[f]=isFinite(n)?n:"" } } }) } return d }
 function load(){
   let s=null; try{ s=localStorage.getItem(KEY) }catch(e){}
-  if(s){ try{ const d=JSON.parse(s); return migrate(d) }catch(e){ try{ localStorage.setItem(KEY+".bad."+Date.now(),s) }catch(_){} setTimeout(()=>toast("Données illisibles : copie conservée, contacte le support"),800); return Object.assign(JSON.parse(JSON.stringify(SEED)),{_readonly:true}) } }
+  if(s){ try{ const d=JSON.parse(s); return migrate(d) }catch(e){ try{ localStorage.setItem(KEY+".bad."+Date.now(),s) }catch(_){} setTimeout(()=>toast("Données illisibles : une copie est conservée, réimporte ta dernière sauvegarde"),800); return Object.assign(JSON.parse(JSON.stringify(SEED)),{_readonly:true}) } }
   return JSON.parse(JSON.stringify(SEED));
 }
-function migrate(d){ try{ normalizeNums(d) }catch(e){} (d.articles||[]).forEach(a=>{ delete a.ph; delete a.ph2; delete a.ph3; delete a.ps });
+function migrate(d){ try{ normalizeNums(d) }catch(e){} (d.articles||[]).forEach(a=>{ delete a.ph; delete a.ph2; delete a.ph3; delete a.ps; delete a._ann; delete a._porte });
   d.settings=Object.assign({},SEED.settings,d.settings||{});
   ["lots","articles","depenses","temps"].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.seq=d.seq||{a:d.articles.length,l:d.lots.length};
@@ -1173,7 +1173,7 @@ function migrate(d){ try{ normalizeNums(d) }catch(e){} (d.articles||[]).forEach(
 }
 function save(){
   if(db!==real||real._readonly) return; try{ normalizeNums(real) }catch(e){}
-  try{localStorage.setItem(KEY,JSON.stringify(real))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}
+  try{localStorage.setItem(KEY,JSON.stringify(real,(k,v)=>k[0]==="_"?undefined:v))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}
 }
 try{navigator.storage && navigator.storage.persist && navigator.storage.persist()}catch(e){}
 
@@ -1307,7 +1307,7 @@ function stats(){
     const ca=sum(sm,a=>num(a.prixVente)), bv=sum(sm,artProfit), out=sum(db.lots.filter(l=>(l.date||"").startsWith(m)),lotCost)+sum(db.depenses.filter(d=>(d.date||"").startsWith(m)),d=>num(d.montant))+sum(sm,a=>num(a.frais));
     cum+=ca-out; return {m,n:sm.length,ca,bv,out,cash:ca-out,cum,listed:A.filter(a=>(a.dateEnLigne||"").startsWith(m)).length}}).filter(x=>last.includes(x.m));
   // groups
-  const grp=key=>{const g={};A.forEach(a=>{const k=key(a)||"—";(g[k]=g[k]||{k,n:0,sold:0,ca:0,b:0,dl:[]});const o=g[k];o.n++;if(isSold(a)){o.sold++;o.ca+=num(a.prixVente);o.b+=artProfit(a);const d=daysOnline(a);if(d!==null)o.dl.push(d)}});
+  const grp=key=>{const g={};A.forEach(a=>{const k=key(a)||"Non renseigné";(g[k]=g[k]||{k,n:0,sold:0,ca:0,b:0,dl:[]});const o=g[k];o.n++;if(isSold(a)){o.sold++;o.ca+=num(a.prixVente);o.b+=artProfit(a);const d=daysOnline(a);if(d!==null)o.dl.push(d)}});
     return Object.values(g).map(o=>({...o,ecoul:o.n?o.sold/o.n:0,bm:o.sold?o.b/o.sold:NaN,delai:o.dl.length?sum(o.dl)/o.dl.length:NaN}))};
   s.byType=grp(a=>a.type).sort((a,b)=>b.b-a.b||b.n-a.n);
   s.byBrand=grp(a=>a.marque&&brandName(a.marque)).sort((a,b)=>b.b-a.b||b.n-a.n);
@@ -1343,19 +1343,26 @@ function genAnnonce(a,ton,seed){
   const det=a.details||[], coul=(a.couleur||"").toLowerCase(), modele=(a.modele||"").trim();
   const keyDet=det.find(d=>["Col camionneur","Capuche","Zippé","Col V","Grand logo","Logo brodé","Vintage"].includes(d));
   const month=new Date().getMonth()+1, coldSeason=month>=9||month<=3;
-  // ---------- titre (50 caractères max, marque en tête) ----------
-  const typeT=type==="Gilet / Zip"?(det.includes("Zippé")?"Gilet zippé":"Gilet"):type.replace(/ \/ .*$/,"");
+  // ---------- titre (80 caractères max) : type précis en tête (ce que tapent les acheteurs), puis marque, couleur, détails, taille, matière ----------
+  let typeT=type==="Gilet / Zip"?(det.includes("Zippé")?"Gilet zippé":"Gilet"):type.replace(/ \/ .*$/,"");
+  const usedDet=[]; const tl=typeT.toLowerCase();
+  if(det.includes("Col camionneur")&&/^(pull|sweat)/.test(tl)){ typeT+=" camionneur"; usedDet.push("Col camionneur") }
+  else if(det.includes("Col roulé")&&/^pull/.test(tl)){ typeT+=" col roulé"; usedDet.push("Col roulé") }
+  else if(det.includes("Col V")&&/^pull/.test(tl)){ typeT+=" col V"; usedDet.push("Col V") }
+  else if(det.includes("Capuche")&&/^(sweat|veste|doudoune|gilet)/.test(tl)){ typeT+=" à capuche"; usedDet.push("Capuche") }
+  else if(det.includes("Manches courtes")&&/^chemise/.test(tl)){ typeT+=" manches courtes"; usedDet.push("Manches courtes") }
   const fit=det.includes("Oversize")?"oversize":det.includes("Coupe ajustée")?"slim":"";
-  const nobleMat=["Lin","Laine","Laine mérinos","Cachemire","Cuir","Daim","Soie","Mohair","Alpaga","Gore-Tex","Tweed","Velours côtelé","Coton bio"].includes(a.matiere)?a.matiere.toLowerCase():"";
+  const matT=a.matiere&&!NO_MAT_RAW[a.type]?a.matiere.toLowerCase():"";
   const flag=/^Neuf/.test(a.etat||"")?"neuf":det.includes("Vintage")?"vintage":"";
-  const pattern=det.includes("À carreaux")?"carreaux":det.includes("Rayé")?"rayé":det.includes("Imprimé")?"imprimé":"";
+  const pattern=det.includes("À carreaux")?"à carreaux":det.includes("Rayé")?"rayé":det.includes("Imprimé")?"imprimé":"";
   const sizeT=a.taille?(/^P\d/.test(a.taille)?"pointure "+a.taille.slice(1):"taille "+a.taille):"";
-  const cand=[[marque,10,0],[typeT,10,1],[modele,9,2],[flag,8.5,3],[coul,7,4],[pattern,6,5],[nobleMat,5,6],[fit,4,7],[keyDet&&!["Logo brodé","Vintage"].includes(keyDet)?keyDet.toLowerCase():"",3,8],[sizeT,8,9]].filter(c=>c[0]);
-  const build=cs=>cs.slice().sort((x,y)=>x[2]-y[2]).map(c=>c[0]).join(" ").replace(/\s+/g," ").trim();
-  let keep=cand.slice(); let titre=build(keep);
-  while(titre.length>50&&keep.some(c=>c[1]<10)){ const minP=Math.min(...keep.filter(c=>c[1]<10).map(c=>c[1])); const i=keep.findIndex(c=>c[1]===minP); keep.splice(i,1); titre=build(keep) }
-  if(titre.length>50&&a.taille){ const i=keep.findIndex(c=>c[0]===sizeT); if(i>=0){keep[i]=[a.taille,8,9];titre=build(keep)} }
-  if(titre.length>50) titre=titre.slice(0,50).replace(/\s\S*$/,"");
+  const kd0=["Col camionneur","Capuche","Zippé","Col V","Grand logo"].find(d=>det.includes(d)&&!usedDet.includes(d)); const kd=kd0?(kd0==="Zippé"&&/^(pull|sweat)/.test(tl)?"demi-zip":kd0.toLowerCase()):"";
+  // [texte, priorité (10 = jamais coupé), segment : 0 = tête, puis segments séparés par des virgules]
+  const cand=[[typeT,10,0],[marque,10,0],[modele,9,0],[flag,8.5,0],[coul,7,0],[pattern,6,0],[kd,5,1],[fit?"coupe "+fit:"",4,2],[sizeT,8,3],[matT,3,4]].filter(c=>c[0]);
+  const build=cs=>{ const seg={}; cs.forEach(c=>{ (seg[c[2]]=seg[c[2]]||[]).push(c[0]) }); return Object.keys(seg).sort((x,y)=>x-y).map(k=>seg[k].join(" ")).join(", ").replace(/\s+/g," ").trim() };
+  let keep=cand.slice(); let titre=build(keep); const TMAX=80;
+  while(titre.length>TMAX&&keep.some(c=>c[1]<10)){ const minP=Math.min(...keep.filter(c=>c[1]<10).map(c=>c[1])); const i=keep.findIndex(c=>c[1]===minP); keep.splice(i,1); titre=build(keep) }
+  if(titre.length>TMAX) titre=titre.slice(0,TMAX).replace(/\s\S*$/,"");
   titre=titre.charAt(0).toUpperCase()+titre.slice(1);
   // ---------- matière première ----------
   const est=estimate(a); const retail=est.retail>0?Math.round(est.retail/5)*5:0; const prix=num(a.prixAffiche)>0?num(a.prixAffiche):est.list;
@@ -1374,7 +1381,8 @@ function genAnnonce(a,ton,seed){
   const kw=[...new Set([typeL,marque,modele,SYN[type]||"",coul,a.matiere?a.matiere.toLowerCase():"",a.taille?"taille "+a.taille:"",fit,det.includes("Vintage")?"vintage":"",a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme",br?br.style:""].filter(Boolean).join(" ").toLowerCase().split(/\s+/))].join(" ");
   // phrase de recherche : les mots que tapent les acheteurs, dans une vraie phrase
   const genreW=a.genre==="Femme"?"femme":a.genre==="Enfant"?"enfant":"homme";
-  const synW=(SYN[type]||typeL).split(" ").filter(w=>w!==typeL&&!typeL.includes(w));
+  const synS=(SYN[type]||typeL).replace("manches longues",det.includes("Manches courtes")?"manches courtes":"manches longues");
+  const synW=synS.split(" ").filter(w=>w!==typeL&&!typeL.includes(w));
   // une seule phrase descriptive, riche en mots-clés, puis uniquement ce qui n'y est pas déjà
   const sizeW=a.taille?(/^P\d/.test(a.taille)?"pointure "+a.taille.slice(1):"taille "+a.taille):"";
   const line1=cap([typeL,...synW,genreW,marque,modele].filter(Boolean).join(" "))+[coul,a.matiere?a.matiere.toLowerCase():"",sizeW,fitL,det.includes("Vintage")?"vintage":""].filter(Boolean).map(x=>", "+x).join("")+`.${ton==="express"?` ${cap(etatTxt)}${defaut?", "+defaut:""}.`:""}${anchor?" "+cap(anchor)+".":""}`;
@@ -1382,6 +1390,7 @@ function genAnnonce(a,ton,seed){
   const L=[];
   L.push(line1);
   if(plus.length) L.push(cap(plus.join(", "))+".");
+  if(a.iaK) L.push("Photo 1 : visuel porté généré, photos réelles ensuite.");
   if(ton==="pepite"){
     L.push("");
     L.push(`- État : ${etatTxt}, ${e.d}${defaut?"":", aucun défaut"}`);
@@ -1399,15 +1408,25 @@ function genAnnonce(a,ton,seed){
     if(mes.length) L.push(cap(mes.join(", "))+".");
     L.push("Envoi 24/48 h, "+lot+".");
   }
-  const tags=new Set();
-  if(br) br.tags.forEach(x=>tags.add("#"+x)); else if(marque) tags.add(tagify(marque));
-  tags.add("#"+t.tag); if(coul) tags.add(tagify(coul.split(" ")[0]));
-  if(det.includes("Vintage")) tags.add("#vintage");
-  if(t.warm&&coldSeason) tags.add("#automne");
-  tags.add(a.genre==="Femme"?"#femme":"#homme");
-  const hashtags=[...tags].slice(0,ton==="express"?3:5).join(" ");
+  // ---------- hashtags : une vingtaine, français + anglais, tous les mots sur lesquels l'annonce peut ressortir ----------
+  const tags=new Set(); const T=x=>{ const g=tagify(x); if(g.length>2) tags.add(g) };
+  const EN_T={"Chemise":"shirt","Sweat":"sweatshirt crewneck","Hoodie":"hoodie","Pull":"sweater jumper knitwear","Gilet / Zip":"zip cardigan","Cardigan":"cardigan","T-shirt":"tshirt tee","Polo":"poloshirt","Veste":"jacket","Blouson":"bomber jacket","Veste en jean":"denimjacket","Veste en cuir":"leatherjacket","Doudoune":"puffer pufferjacket","Parka":"parka coat","Manteau":"coat","Trench":"trenchcoat","Blazer":"blazer suitjacket","Costume":"suit","Jean":"jeans denim","Pantalon":"trousers pants","Chino":"chinos","Jogging":"joggers sweatpants","Short":"shorts","Baskets":"sneakers","Cravate":"tie"};
+  const EN_C={"noir":"black","blanc":"white","bleu":"blue","marine":"navy","gris":"grey","anthracite":"charcoal","rouge":"red","vert":"green","beige":"beige","marron":"brown","rose":"pink","jaune":"yellow","violet":"purple","bordeaux":"burgundy","kaki":"khaki","orange":"orange","camel":"camel","écru":"ecru","ciel":"lightblue"};
+  const EN_M={"coton":"cotton","laine":"wool","lin":"linen","cuir":"leather","soie":"silk","cachemire":"cashmere","velours":"corduroy"};
+  const EN_D={"Col camionneur":"camionneur demizip halfzip quarterzip","Zippé":"zip zippé","Capuche":"capuche hooded","Col V":"colv vneck","Col roulé":"colroulé turtleneck","À carreaux":"carreaux checked plaid","Rayé":"rayé striped","Oversize":"oversize","Coupe ajustée":"slimfit","Vintage":"vintage","Grand logo":"logo","Manches courtes":"manchescourtes","Épais et chaud":"chaud"};
+  if(br) br.tags.forEach(x=>tags.add("#"+x)); if(marque){ T(marque); const w=norm(marque).split(" "); if(w.length>1) T(w[0]) }
+  tags.add("#"+t.tag); T(typeL); if(marque) T(typeL+" "+marque); T(typeL+" "+genreW);
+  (SYN[type]||"").split(" ").forEach(w=>{ if(w.length>3&&!["manches","longues","courtes","rond","sport"].includes(w)) T(w) }); (EN_T[type]||"").split(" ").filter(Boolean).forEach(T);
+  det.forEach(d=>(EN_D[d]||"").split(" ").filter(Boolean).forEach(T));
+  if(modele) T(modele);
+  coul.split(" ").forEach(w=>{ if(w.length>2){ T(w); if(EN_C[w]) T(EN_C[w]) } }); if(coul.includes(" ")) T(coul);
+  if(matT){ T(matT); const m0=matT.split(" ")[0]; if(EN_M[m0]) T(EN_M[m0]) }
+  if(a.taille&&!/^P\d/.test(a.taille)){ tags.add("#taille"+a.taille.replace(/\s+/g,"")); tags.add("#"+a.taille.replace(/\s+/g,"")) }
+  T(genreW); if(br&&br.style) br.style.split(/[ ,\/]+/).forEach(w=>{ if(w.length>3) T(w) });
+  if(t.warm&&coldSeason){ tags.add("#hiver"); tags.add("#automne") } else if(!t.warm&&!coldSeason) tags.add("#été");
+  const hashtags=[...tags].slice(0,ton==="express"?8:30).join(" ");
   const clean=x=>x.replace(/[—–]/g,",").replace(/ ,/g,",").replace(/ {2,}/g," ").replace(/ ([.,])/g,"$1").replace(/\n{3,}/g,"\n\n");
-  return {titre:clean(titre).slice(0,50),desc:clean(L.join("\n")),hashtags};
+  return {titre:clean(titre).slice(0,TMAX),desc:clean(L.join("\n")),hashtags};
 }
 
 /* ================= Relevé Vinted : import de captures d'écran =================
@@ -1905,10 +1924,13 @@ document.addEventListener("pointerdown",e=>{ const h=e.target.closest(".sheet-h,
 document.addEventListener("pointermove",e=>{ if(!SD.on) return; SD.dy=Math.max(0,e.clientY-SD.y0); $("#sheet").style.transform=`translateY(${SD.dy}px)` },{passive:true});
 document.addEventListener("pointerup",()=>{ if(!SD.on) return; SD.on=false; const sh=$("#sheet"); sh.style.transition=""; if(SD.dy>110){ sh.style.transform=""; closeSheet() } else sh.style.transform="" },{passive:true});
 /* pile de calques + bouton retour (Android / navigateur) */
-const layers=[]; let popping=false, expectPop=0;
-function pushLayer(n){ layers.push(n); try{history.pushState({layer:n,depth:layers.length},"")}catch(e){} }
-function popLayer(n){ const i=layers.lastIndexOf(n); if(i<0) return; layers.splice(i,1); if(!popping){ expectPop++; try{history.back()}catch(e){expectPop--} } }
-window.addEventListener("popstate",()=>{ if(expectPop>0){expectPop--;return} if(!layers.length) return; popping=true; const n=layers[layers.length-1]; if(n==="lightbox") closeLightbox(); else if(n==="studio") closeStudio(); else if(n==="picker") closePicker(); else closeSheet(); popping=false; });
+/* Chaque couche ouverte = une entrée d'historique (le bouton retour la ferme).
+   Si on ferme puis rouvre dans la foulée, le history.back() est encore en attente : on diffère le pushState, sinon le retour dépasse et sort de l'app. */
+const layers=[]; let popping=false, expectPop=0, deferPush=0;
+const histPush=n=>{ try{history.pushState({layer:n,depth:layers.length},"")}catch(e){} };
+function pushLayer(n){ layers.push(n); if(expectPop>0){ deferPush++; return } histPush(n) }
+function popLayer(n){ const i=layers.lastIndexOf(n); if(i<0) return; layers.splice(i,1); if(popping) return; if(deferPush>0){ deferPush--; return } expectPop++; try{history.back()}catch(e){expectPop--} }
+window.addEventListener("popstate",()=>{ if(expectPop>0){ expectPop--; if(expectPop===0) while(deferPush>0){ deferPush--; histPush("layer") } return } if(!layers.length) return; popping=true; const n=layers[layers.length-1]; if(n==="lightbox") closeLightbox(); else if(n==="studio") closeStudio(); else if(n==="picker") closePicker(); else closeSheet(); popping=false; });
 function openSheet(title,html,onClose,footer){
   $("#sheetTitle").textContent=title; $("#sheetBody").innerHTML=html; $("#sheetBody").scrollTop=0;
   const f=$("#sheetFoot"); f.innerHTML=footer||""; f.hidden=!footer;
@@ -1923,7 +1945,7 @@ function closeSheet(){
   if(!sheetIsOpen) return; sheetIsOpen=false;
   popLayer("sheet");
   $("#scrim").classList.remove("on");$("#sheet").classList.remove("on");
-  setTimeout(()=>{$("#scrim").hidden=true;$("#sheet").hidden=true;$("#sheetBody").innerHTML=""},220);
+  setTimeout(()=>{ if(sheetIsOpen) return; $("#scrim").hidden=true;$("#sheet").hidden=true;$("#sheetBody").innerHTML=""},220); // une feuille rouverte entre-temps ne doit pas être vidée
   if(sheetOnClose){const f=sheetOnClose;sheetOnClose=null;f()}
 }
 let toastT;
@@ -1954,6 +1976,7 @@ function artForm(a,opts={}){
      else { P.push(`<button type="button" class="btn" data-act="dup-art" data-id="${a.id}">⧉ Dupliquer</button>`); P.push(`<button type="button" class="btn tag" data-act="annonce" data-id="${a.id}">${IC.spark} Annonce</button>`) }
      if(a.statut==="En ligne") S2.push(`<button type="button" class="lnk ${(daysOnline(a)||0)>=db.settings.alerteJours?"warn":""}" data-act="repost" data-id="${a.id}">🔁 Republier</button>`);
      if(a.vintedUrl) S2.push(`<a class="lnk" href="${esc(a.vintedUrl)}" target="_blank" rel="noopener">↗ Voir sur Vinted</a>`);
+     if(!sold) S2.push(`<button type="button" class="lnk" data-act="porte" data-id="${a.id}">✨ Photo portée</button>`);
      if(!sold) S2.push(`<button type="button" class="lnk" data-act="dup-art" data-id="${a.id}">⧉ Dupliquer</button>`);
      return `<div class="actgrid">${P.join("")}</div>${S2.length?`<div class="actlinks">${S2.join("")}</div>`:""}` })()}`:""}
   <form id="artForm" data-id="${a.id||""}" data-rafale="${opts.rafale?1:0}">
@@ -2054,7 +2077,7 @@ function openStudio(art){ ST.art=art||{}; ST.img=null; ST.items=[]; ST.cur=0; Ob
   const src=pendingPhoto||null; const draw=()=>{ $("#studioBody").innerHTML=studioHTML(); const el=$("#studio"); el.hidden=false; requestAnimationFrame(()=>el.classList.add("on")); pushLayer("studio"); stDrawSoon() };
   const seed=d=>stLoad(d).then(()=>{ if(ST.img){ const i=stAdd(ST.img); stSelect(i) } draw() });
   if(src){ seed(src) } else if(art&&art.id&&art.photo){ Photos.get(art.id).then(d=>{ if(d) seed(d); else draw() }) } else draw() }
-function closeStudio(){ const el=$("#studio"); if(el.hidden) return; popLayer("studio"); el.classList.remove("on"); setTimeout(()=>{el.hidden=true;$("#studioBody").innerHTML=""},200); ST.img=null; ST.items=[] }
+function closeStudio(){ const el=$("#studio"); if(el.hidden) return; popLayer("studio"); el.classList.remove("on"); setTimeout(()=>{ if(el.classList.contains("on")) return; el.hidden=true;$("#studioBody").innerHTML=""},200); ST.img=null; ST.items=[] }
 function stLoad(src){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ST.img=im;res()}; im.onerror=()=>res(); im.src=src }) }
 function studioHTML(){ const a=ST.art, m=brandName(a.marque), prix=num(a.prixAffiche)>0?Math.round(num(a.prixAffiche))+" €":"";
   const badges=[["","Aucun"],["complet","Complet"],["marque",m||"Marque"],["neuf","NEUF"],["lot","-% lot"]];
@@ -2116,7 +2139,7 @@ document.addEventListener("pointercancel",e=>STG.pts.delete(e.pointerId));
 /* ---------- Visionneuse photo ---------- */
 const LB={scale:1,x:0,y:0,pts:new Map(),d0:0,s0:1,x0:0,y0:0,cx:0,cy:0,moved:false,lastTap:0,startT:0};
 function openLightbox(src,title,list,i){ const lb=$("#lightbox"); if(!src) return; LB.list=list&&list.length>1?list:null; LB.i=i||0; LB.title=title||""; $("#lbImg").src=src; $("#lbTitle").textContent=LB.list?`${LB.title}  ${LB.i+1}/${LB.list.length}`:LB.title; lbReset(); lb.hidden=false; requestAnimationFrame(()=>lb.classList.add("on")); pushLayer("lightbox"); buzz(4) }
-function closeLightbox(){ const lb=$("#lightbox"); if(lb.hidden) return; popLayer("lightbox"); lb.classList.remove("on"); setTimeout(()=>{lb.hidden=true;$("#lbImg").src=""},180) }
+function closeLightbox(){ const lb=$("#lightbox"); if(lb.hidden) return; popLayer("lightbox"); lb.classList.remove("on"); setTimeout(()=>{ if(lb.classList.contains("on")) return; lb.hidden=true;$("#lbImg").src=""},180) }
 function lbReset(){ LB.scale=1;LB.x=0;LB.y=0;lbApply() }
 function lbApply(){ $("#lbImg").style.transform=`translate(${LB.x}px,${LB.y}px) scale(${LB.scale})` }
 function lbClamp(){ const img=$("#lbImg"), r=img.getBoundingClientRect(); const w=r.width, h=r.height; const mx=Math.max(0,(w-innerWidth)/2), my=Math.max(0,(h-innerHeight)/2); LB.x=Math.min(mx,Math.max(-mx,LB.x)); LB.y=Math.min(my,Math.max(-my,LB.y)) }
@@ -2132,7 +2155,7 @@ function lbUp(e){ const lb=$("#lightbox"); if(!LB.pts.has(e.pointerId)) return; 
   if(!LB.moved&&Date.now()-LB.startT<400){ const now=Date.now(); if(now-LB.lastTap<300){ LB.lastTap=0; lbZoomTo(LB.scale>1?1:2.5,e.clientX,e.clientY) } else { LB.lastTap=now; setTimeout(()=>{ if(LB.lastTap===now){ LB.lastTap=0; if(LB.scale<=1) closeLightbox() } },300) } } }
 $("#lightbox").addEventListener("pointerup",lbUp); $("#lightbox").addEventListener("pointercancel",lbUp);
 $("#lightbox").addEventListener("click",e=>{ if(e.target.closest("#lbClose")) closeLightbox() });
-function closePicker(){ VT.pick=null; const q=$("#pickQ"); q.placeholder="Rechercher une marque…"; q.parentElement.style.pointerEvents=""; popLayer("picker"); $("#picker").classList.remove("on"); setTimeout(()=>{$("#picker").hidden=true},200) }
+function closePicker(){ VT.pick=null; const q=$("#pickQ"); q.placeholder="Rechercher une marque…"; q.parentElement.style.pointerEvents=""; popLayer("picker"); $("#picker").classList.remove("on"); setTimeout(()=>{ if($("#picker").classList.contains("on")) return; $("#picker").hidden=true},200) }
 function drawPicker(){
   const q=norm(pickState.q); const S=db.settings; const recent=(S.recentBrands||[]).map(brandOf).filter(Boolean);
   const match=b=>!q||norm(b.name).includes(q)||b.aliases.some(x=>norm(x).includes(q))||norm(b.style).includes(q)||(q.length>=3&&b.tags.some(t=>t.includes(q.replace(/ /g,""))));
@@ -2181,8 +2204,8 @@ function stripHTML(a){ const ex=[]; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+
   pendingExtra.forEach((d,i)=>ex.push(`<span class="ph-th new"><img src="${d}" alt=""><button type="button" class="ph-x" data-act="ph-del" data-k="new:${i}" aria-label="Retirer">✕</button></span>`));
   return `${ex.join("")}<label class="ph-th add" for="fPhotos">+</label>` }
 function dataURLtoBlob(d){ const i=d.indexOf(","); const bin=atob(d.slice(i+1)); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++) u[j]=bin.charCodeAt(j); return new Blob([u],{type:"image/jpeg"}) }
-async function sharePhotos(a){ const keys=photoKeys(a); const ph=keys.map(k=>({k,d:Photos.cache[k]})).filter(x=>x.d); // cache pré-chargé à l'ouverture de l'annonce
-  if(ph.length<keys.length){ const full=await articlePhotos(a); ph.length=0; ph.push(...full) }
+async function sharePhotos(a){ const keys=photoKeys(a); if(a.iaK&&keys.includes(a.iaK)){ keys.splice(keys.indexOf(a.iaK),1); keys.unshift(a.iaK) } const ph=keys.map(k=>({k,d:Photos.cache[k]})).filter(x=>x.d); // cache pré-chargé à l'ouverture de l'annonce
+  if(ph.length<keys.length){ const full=await articlePhotos(a); ph.length=0; ph.push(...keys.map(k=>full.find(x=>x.k===k)).filter(Boolean)) }
   if(!ph.length){ toast("Aucune photo sur cette fiche"); return }
   const base=`${(brandName(a.marque)||"piece").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${a.ref||""}`.toLowerCase();
   const files=ph.map((x,i)=>new File([dataURLtoBlob(x.d)],`${base}-${i+1}.jpg`,{type:"image/jpeg"}));
@@ -2217,9 +2240,9 @@ async function saveArtForm(form,next){
   if(!id) a.ref=nextRef("a");
   Object.assign(a,d);
   if(pendingPhoto){ if(db===real){ const ok=await Photos.put(a.id,pendingPhoto); a.photo=ok; if(!ok) toast("Photo non enregistrée sur cet appareil") } else {Photos.cache[a.id]=pendingPhoto;a.photo=true} pendingPhoto=null }
-  if(pendingDel.length||pendingExtra.length){ const keep=[]; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+":"+i; if(!pendingDel.includes(k)){ const d=await Photos.get(k); if(d) keep.push(d) } }
+  if(pendingDel.length||pendingExtra.length){ const keep=[]; let iaN=0; for(let i=1;i<=(a.pn||0);i++){ const k=a.id+":"+i; if(!pendingDel.includes(k)){ const d=await Photos.get(k); if(d){ keep.push(d); if(k===a.iaK) iaN=keep.length } } }
     for(const d of pendingExtra) keep.push(d); for(let i=1;i<=(a.pn||0);i++) await Photos.del(a.id+":"+i);
-    let n=0, lost=0; for(const d of keep.slice(0,19)){ const k=a.id+":"+(n+1); if(db===real){ if(await Photos.put(k,d)) n++; else lost++ } else { Photos.cache[k]=d; n++ } } a.pn=n; pendingExtra=[]; pendingDel=[]; if(lost) setTimeout(()=>toast(`${lost} photo${lost>1?"s":""} non enregistrée${lost>1?"s":""} : stockage plein ?`),600) }
+    let n=0, lost=0; for(const d of keep.slice(0,19)){ const k=a.id+":"+(n+1); if(db===real){ if(await Photos.put(k,d)) n++; else lost++ } else { Photos.cache[k]=d; n++ } } a.pn=n; a.iaK=iaN&&iaN<=n?a.id+":"+iaN:null; pendingExtra=[]; pendingDel=[]; if(lost) setTimeout(()=>toast(`${lost} photo${lost>1?"s":""} non enregistrée${lost>1?"s":""} : stockage plein ?`),600) }
   VT.ps.delete(a.id);
   if(!id) db.articles.push(a);
   save();
@@ -2264,20 +2287,22 @@ function annonceSheet(a,opts={}){
     $("#sheetBody").innerHTML=`
       <div class="seg">${[["pepite","Liste"],["clean","Compact"],["express","Express"]].map(([k,l])=>`<button type="button" class="btn sm ${annState.ton===k?"pri":""}" data-act="ann-ton" data-v="${k}">${l}</button>`).join("")}</div>
       ${missing.length?`<p class="hint" style="margin:10px 0 0">Plus c'est précis, plus ça vend : il manque ${missing.join(", ")}. <button class="btn sm" data-act="open-art" data-id="${a.id}" style="height:28px">Compléter</button></p>`:""}
-      <div class="out-h"><span class="lbl">Titre <span class="mono muted">${g.titre.length}/50</span></span></div>
+      <div class="out-h"><span class="lbl">Titre <span class="mono muted">${g.titre.length}/80</span></span></div>
       <div class="out" id="oTitre">${esc(g.titre)}</div>
       <div class="out-h"><span class="lbl">Description</span><button class="btn sm" data-act="ann-shuffle">↻ Autre version</button></div>
       <div class="out" id="oDesc">${esc(g.desc)}\n\n${esc(g.hashtags)}</div>
       <div class="steps">
         ${photoKeys(a).length?`<button class="step ${annState.done.ph?"done":""}" data-act="ph-share" data-id="${a.id}"><i>1</i><span><b>${photoKeys(a).length>1?`Récupérer les ${photoKeys(a).length} photos`:"Récupérer la photo"}</b><small>vers tes Photos : sur Vinted, ajoute-les en premier, il pré-remplit le reste</small></span></button>`:`<div class="step"><i>1</i><span><b>Photos d'abord</b><small>sur Vinted, ajoute les photos en premier, il pré-remplit catégorie, marque, couleur</small></span></div>`}
+        <button class="step" data-act="porte" data-id="${a.id}" style="border-style:dashed"><i>✨</i><span><b>${a.iaK?"Photo portée : prête":"Créer une photo portée (IA)"}</b><small>${a.iaK?"rangée dans la fiche, elle sort en premier":"couverture avec mannequin, via ChatGPT"}</small></span></button>
         <button class="step ${annState.done.titre?"done":""}" data-act="copy" data-t="titre"><i>2</i><span><b>Copier le titre</b><small>colle-le dans le champ « Titre »</small></span></button>
         <button class="step ${annState.done.desc?"done":""}" data-act="copy" data-t="desc"><i>3</i><span><b>Copier la description</b><small>hashtags inclus, dans « Décris ton article »</small></span></button>
       </div>
-      ${annState.repost?`<div class="banner" style="margin-top:12px">🔁 <b>Republier</b> : supprime l'ancienne annonce sur Vinted${a.vintedUrl?` (<a href="${esc(a.vintedUrl)}" target="_blank" rel="noopener">l'ouvrir</a>)`:""}, puis publie-la à neuf avec ce texte et des photos passées au Studio. Elle repart en tête du feed « nouveautés ».</div>`:""}
+      ${annState.repost?`<div class="banner" style="margin-top:12px">🔁 <b>Republier</b> : supprime l'ancienne annonce sur Vinted${a.vintedUrl?` (<a href="${esc(a.vintedUrl)}" target="_blank" rel="noopener">l'ouvrir</a>)`:""}, puis publie-la à neuf avec ce texte et tes photos. Elle repart en tête du feed « nouveautés ».</div>`:""}
       <a class="btn pri block" style="margin-top:8px" id="vintedGo" href="${annState.repost?"https://www.vinted.fr/items/new":(a.vintedUrl||"https://www.vinted.fr/items/new")}" target="_blank" rel="noopener" data-act="vinted-go">${annState.repost?"🔁 Republier sur Vinted":a.vintedUrl?"↗ Ouvrir mon annonce Vinted":"↗ Ouvrir Vinted"}</a>
       <details class="more" style="margin-top:12px"><summary>Sur Vinted, pense à remplir</summary><ul style="padding-left:18px;margin:6px 0 0;font-size:14px">
         <li>Vérifie ce que Vinted a pré-rempli depuis les photos : catégorie la plus précise (Hommes › ${esc(a.type||"…")}), marque <b>depuis la liste</b>.</li>
         <li>Taille, couleur, matière, état : chaque champ vide te sort des recherches filtrées.</li>
+        <li>Champ <b>Dimensions</b> : ${has(a.mesure1)||has(a.mesure2)?`largeur ${has(a.mesure1)?num(a.mesure1)+" cm":"?"} / longueur ${has(a.mesure2)?num(a.mesure2)+" cm":"?"}`:"mesure la pièce à plat (largeur aisselle à aisselle, longueur) et note-les aussi dans la fiche"}.</li>
         <li>Prix : affiche ${fmtE0(num(a.prixAffiche)||suggestPrice(a).hi)}, accepte jusqu'à ${fmtE0(suggestPrice(a).lo)}.</li></ul></details>`;
     a._ann=g;
   };
@@ -2289,6 +2314,72 @@ async function copyText(t,btn){
     const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
     try{document.execCommand("copy");toast("Copié")}catch(_){toast("Sélectionne le texte et copie-le")} ta.remove()}
 }
+
+/* ================= Photo portée (IA) : prompt ChatGPT adapté à la pièce =================
+   L'app ne génère rien elle-même : elle prépare le prompt, envoie la photo vers ChatGPT par le partage du téléphone,
+   puis range le résultat dans la fiche comme photo 1 de l'annonce. */
+function genPromptPorte(a){
+  const type=a.type||"Vêtement", det=a.details||[], grp=(TYPE_GROUPS.find(x=>x[1].includes(type))||["Hauts"])[0];
+  const femme=a.genre==="Femme", un=femme?"une femme":"un homme", Qui=femme?"Femme":"Homme", il="lui";
+  const coul=(a.couleur||"").toLowerCase(), mat=(a.matiere||"").toLowerCase(), modele=(a.modele||"").trim(), taille=(a.taille||"").replace(/^P(\d)/,"$1");
+  const habit=["Hauts","Vestes & manteaux","Bas","Robes & jupes"].includes(grp)||["Maillot de bain","Pyjama","Peignoir"].includes(type);
+  const same=[`même couleur${coul?" ("+coul+")":""}`,`même matière${mat?" ("+mat+")":""} et même texture`];
+  if(det.includes("À carreaux")) same.push("mêmes carreaux (taille, couleurs et espacement identiques)");
+  if(det.includes("Rayé")) same.push("mêmes rayures (largeur, couleurs et espacement identiques)");
+  if(det.includes("Imprimé")) same.push("même imprimé, à la même place et à la même échelle");
+  if(det.includes("Grand logo")||det.includes("Logo brodé")) same.push("même logo, mêmes lettres, même taille, au même endroit");
+  if(grp==="Bas"||type==="Jupe") same.push("mêmes poches","mêmes coutures","même délavage","mêmes proportions"); else if(habit) same.push("même col","mêmes boutons ou fermetures","mêmes poches","mêmes proportions"); else same.push("mêmes détails","mêmes proportions");
+  const L=[`Génère une photo réaliste de cet article exact porté par ${un}, à partir de la photo jointe.`,"","Règles strictes :"];
+  L.push(`- L'article doit rester identique : ${same.join(", ")}. N'invente aucun détail, n'efface aucun défaut ni les plis.`);
+  if(modele) L.push(`- Détail à respecter absolument : ${modele}.`);
+  const fit=det.includes("Oversize")?" La coupe est oversize, ample.":det.includes("Coupe ajustée")?" La coupe est ajustée.":"";
+  let cadre="Cadrage coupé sous le cou jusqu'à mi-cuisses", porte="", bas="";
+  const T=type;
+  if(["Chemise","Surchemise","Blouse"].includes(T)){ porte=`${T} boutonnée sauf le bouton du col, ${det.includes("Manches courtes")?"manches courtes":"manches longues déroulées, poignets fermés"}, portée par-dessus le pantalon, non rentrée.`; bas="Pantalon noir uni." }
+  else if(["Blazer","Costume"].includes(T)){ porte=`${T} porté fermé par le bouton du haut uniquement (bouton du bas ouvert), sur un tee-shirt blanc uni col rond, sans logo.`; bas="Pantalon noir uni." }
+  else if(["Doudoune","Parka","Manteau","Trench","Coupe-vent","Imperméable","Veste polaire","Bodywarmer","Poncho / Cape"].includes(T)){ porte="Porté fermé."; bas="Jean brut uni."; if(["Parka","Manteau","Trench"].includes(T)) cadre="Cadrage coupé sous le cou jusqu'aux genoux" }
+  else if(grp==="Vestes & manteaux"){ porte="Porté ouvert sur un tee-shirt blanc uni col rond, sans logo."; bas="Jean brut uni." }
+  else if(grp==="Hauts"){ porte=T==="Hoodie"?"Porté seul, capuche rabattue dans le dos.":"Porté seul, par-dessus le pantalon."; bas="Jean brut uni." }
+  else if(grp==="Bas"||T==="Jupe"){ porte="Haut : tee-shirt blanc uni sans logo, court, qui ne cache pas la taille. Chaussures : baskets blanches unies."; cadre="Cadrage de la taille jusqu'aux pieds" }
+  else if(["Robe","Combinaison"].includes(T)){ porte="Portée seule, chaussures unies discrètes."; cadre="Cadrage coupé sous le cou jusqu'aux pieds" }
+  else if(grp==="Chaussures"){ porte="Portées aux pieds, avec un jean brut uni légèrement retroussé."; cadre="Cadrage des genoux jusqu'au sol, vue de trois quarts, les deux chaussures visibles" }
+  else if(grp==="Sacs & maroquinerie"){ porte="Porté naturellement (à l'épaule, en bandoulière ou à la main selon le modèle), tenue unie et neutre."; cadre="Cadrage coupé sous le cou jusqu'aux hanches" }
+  else { porte="Porté naturellement, tenue unie et neutre autour."; cadre="Cadrage serré sur l'article, coupé sous le cou" }
+  if(habit&&taille) L.push(`- L'article est une taille ${taille} : il garde sa vraie longueur et sa vraie largeur, comme sur la photo d'origine.${fit}`);
+  L.push(`- ${Qui} ${habit&&taille?`qui porte du ${taille}, carrure correspondante : l'article ${il} va normalement, ni serré ni trop grand`:"de corpulence moyenne"}. ${grp==="Chaussures"?"Debout.":"Debout, de face, bras le long du corps."}`);
+  L.push(`- ${porte}${bas?" "+bas:""}`);
+  L.push(`- ${cadre} : la tête et le visage ne doivent PAS apparaître, même partiellement.`);
+  const clair=/blanc|écru|ecru|crème|beige|ciel|clair|jaune|rose|lilas|menthe/.test(coul);
+  L.push(`- Fond : mur ${clair?"gris clair":"gris très clair"} uni, lumière naturelle douce, rendu photo smartphone, pas photo de catalogue.`);
+  L.push("- Format portrait 3:4, article centré et entièrement visible.");
+  return L.join("\n").replace(/[—–]/g,",") }
+function porteSrcKey(a){ return photoKeys(a).find(k=>k!==a.iaK)||null }
+function porteSheet(a){ const src=porteSrcKey(a); if(src) Photos.get(src); const p=genPromptPorte(a); a._porte=p;
+  openSheet(`Photo portée · ${a.marque||a.type||"pièce"}`,`
+    <p class="muted" style="margin:0 0 10px;font-size:14px">ChatGPT habille un mannequin sans visage avec ta pièce, à partir de ta photo. Ouvre une <b>nouvelle conversation par pièce</b>, sinon il mélange les vêtements.</p>
+    ${a.iaK?`<div class="banner" style="margin-bottom:10px">✓ Une photo portée est déjà rangée dans cette fiche. En ajouter une autre la remplace comme photo 1.</div>`:""}
+    <div class="out-h"><span class="lbl">Prompt pour cette pièce</span></div>
+    <div class="out" id="oPrompt" style="max-height:220px;overflow:auto">${esc(p)}</div>
+    <input type="file" id="porteFile" accept="image/*" hidden data-id="${a.id}">
+    <div class="steps">
+      <button class="step" data-act="porte-copy" data-id="${a.id}"><i>1</i><span><b>Copier le prompt</b><small>adapté au type, à la taille et aux détails de la fiche</small></span></button>
+      ${src?`<button class="step" data-act="porte-share" data-id="${a.id}"><i>2</i><span><b>Envoyer la photo à ChatGPT</b><small>choisis ChatGPT dans le partage, colle le prompt, envoie</small></span></button>`:`<div class="step"><i>2</i><span><b>Ajoute d'abord une photo à la fiche</b><small>ChatGPT a besoin de ta vraie photo de la pièce</small></span></div>`}
+      <label class="step" for="porteFile"><i>3</i><span><b>Ranger le résultat dans la fiche</b><small>elle passera en premier quand tu récupères les photos pour Vinted</small></span></label>
+    </div>
+    <details class="more" style="margin-top:12px" open><summary>Avant de poster, vérifie</summary><ul style="padding-left:18px;margin:6px 0 0;font-size:14px">
+      <li>Compare avec la vraie pièce : couleur, motif, logo, col, poignets, nombre de boutons, longueur. Un détail inventé = fais corriger (« corrige uniquement… ne change rien d'autre »).</li>
+      <li>Le mannequin doit faire la taille de la pièce${a.taille?` (${esc(a.taille)})`:""}, pas plus mince.</li>
+      <li>Si un bout de visage apparaît, rogne le haut de l'image.</li>
+      <li>Sur Vinted : photo portée en 1, tes vraies photos juste après. L'annonce générée le précise dans la description.</li></ul></details>
+    <div class="btns" style="margin-top:12px"><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">↗ Ouvrir ChatGPT</a><button type="button" class="btn" data-act="annonce" data-id="${a.id}">Annonce</button></div>`) }
+async function porteShare(a){ const k=porteSrcKey(a); const d=k&&(Photos.cache[k]||await Photos.get(k)); if(!d){ toast("Aucune photo sur cette fiche"); return }
+  const f=new File([dataURLtoBlob(d)],`${(brandName(a.marque)||"piece").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${(a.ref||"").toLowerCase()}.jpg`,{type:"image/jpeg"});
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return } }catch(e){ if(e&&e.name==="AbortError") return }
+  const u=URL.createObjectURL(f); const l=document.createElement("a"); l.href=u; l.download=f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000); toast("Photo enregistrée : ajoute-la dans ChatGPT") }
+async function porteAdd(a,file){ let d; try{ d=await compress(file) }catch(e){ toast("Image illisible, réessaie"); return }
+  let k=a.iaK&&photoKeys(a).includes(a.iaK)?a.iaK:null; if(!k){ if((a.pn||0)>=19){ toast("Fiche pleine : supprime une photo d'abord"); return } k=a.id+":"+((a.pn||0)+1) }
+  if(db===real){ if(!(await Photos.put(k,d))){ toast("Photo non enregistrée : stockage plein ?"); return } } else Photos.cache[k]=d;
+  if(k!==a.iaK){ a.pn=(a.pn||0)+1; a.iaK=k } VT.ps.delete(a.id); save(); toast("Photo portée rangée dans la fiche"); porteSheet(a) }
 
 /* lots */
 function lotForm(l){
@@ -2356,7 +2447,7 @@ function settingsSheet(){
 function download(name,text,type){
   try{const b=new Blob([text],{type});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return true}catch(e){return false}
 }
-function exportJSON(){const d=JSON.parse(JSON.stringify(real));return JSON.stringify(d,null,1)}
+function exportJSON(){const d=JSON.parse(JSON.stringify(real,(k,v)=>k[0]==="_"?undefined:v));return JSON.stringify(d,null,1)}
 function exportCSV(){
   const head=["Réf","Lot","Marque","Type","Taille","État","Couleur","Matière","Statut","Coût","Prix affiché","Mise en ligne","Prix vendu","Date vente","Frais","Bénéfice","Jours","Minutes","Lien Vinted"];
   const rows=real.articles.map(a=>{const l=real.lots.find(x=>x.id===a.lotId);const prev=db;db=real;const r=[a.ref,l?l.ref:"",a.marque,a.type,a.taille,a.etat,a.couleur,a.matiere,a.statut,artCost(a).toFixed(2),a.prixAffiche,a.dateEnLigne,a.prixVente,a.dateVente,a.frais,isSold(a)?artProfit(a).toFixed(2):"",daysOnline(a)??"",artMinutes(a),a.vintedUrl||""];db=prev;return r});
@@ -2375,8 +2466,12 @@ function backupSheet(){
     <button class="btn block" data-act="imp-txt">Importer le texte collé</button>
     <div class="sec"><button class="btn sm danger block" data-act="reset">Tout effacer</button><p class="hint">Appuie deux fois pour confirmer.</p></div>`);
 }
+/* après un import : les photos ne sont pas dans la sauvegarde. On décoche celles qui n'existent pas sur cet appareil. */
+async function reconcilePhotos(){ let ch=0; for(const a of real.articles){ if(a.photo&&!(await Photos.get(a.id))){ a.photo=false; ch++ }
+    if(a.pn){ let any=false; for(let i=1;i<=a.pn;i++) if(await Photos.get(a.id+":"+i)){ any=true; break } if(!any){ a.pn=0; a.iaK=null; ch++ } } }
+  if(ch){ save(); render(); toast("Les photos ne sont pas dans la sauvegarde : fiches importées sans photo") } }
 function doImport(text){
-  try{const d=JSON.parse(text);if(!d||!Array.isArray(d.articles)||!Array.isArray(d.lots))throw 0;real=migrate(d);db=real;demo=null;save();closeSheet();go("home");toast("Données importées")}
+  try{const d=JSON.parse(text);if(!d||!Array.isArray(d.articles)||!Array.isArray(d.lots))throw 0;real=migrate(d);db=real;demo=null;VT.ps.clear();save();closeSheet();go("home");toast("Données importées");reconcilePhotos()}
   catch(e){toast("Ce fichier n'est pas une sauvegarde Rayon valide")}
 }
 
@@ -2499,6 +2594,9 @@ document.addEventListener("click",async e=>{
     case "publish": { const a=A(); if(a) publishSheet(a); break }
     case "reserve": { const a=A(); if(a){a.statut="Réservé";if(!a.dateEnLigne)a.dateEnLigne=today();save();closeSheet();render();toast("Marqué réservé")} break }
     case "annonce": { const a=A(); if(a) annonceSheet(a); break }
+    case "porte": { const a=A(); if(a) porteSheet(a); break }
+    case "porte-copy": { const a=A(); if(a){ copyText(a._porte||genPromptPorte(a)); t.classList.add("done") } break }
+    case "porte-share": { const a=A(); if(a){ porteShare(a); t.classList.add("done") } break }
     case "ann-ton": annState.ton=t.dataset.v; annState.draw(); break;
     case "ann-shuffle": annState.seed++; annState.draw(); break;
     case "proj": projSheet(); break;
@@ -2524,7 +2622,7 @@ document.addEventListener("click",async e=>{
     case "vt-save": vtSave(); break;
     case "plan-drop": { const a=A(); if(!a) break; const prev=a.prixAffiche; a.prixAffiche=num(t.dataset.p); save(); render(); copyText(String(a.prixAffiche)); setTimeout(()=>toastUndo(`Prix noté à ${fmtE0(a.prixAffiche)} (copié). Change-le sur Vinted.`,()=>{a.prixAffiche=prev;save();render()},a.vintedUrl||null),300); break }
     case "copy": { const g=annState.art&&annState.art._ann; if(!g)break; const txt=t.dataset.t==="titre"?g.titre:t.dataset.t==="desc"?g.desc+"\n\n"+g.hashtags:g.titre+"\n\n"+g.desc+"\n\n"+g.hashtags; copyText(txt); annState.done[t.dataset.t]=1; t.classList.add("done"); break }
-    case "dup-art": { const a=A(); if(!a)break; const c=JSON.parse(JSON.stringify(a)); Object.assign(c,{id:uid(),ref:nextRef("a"),created:Date.now(),statut:"En stock",photo:false,dateEnLigne:"",dateVente:"",prixVente:"",frais:""}); db.articles.push(c); save(); toast(`${c.ref} créée`); openArt(c.id); render(); break }
+    case "dup-art": { const a=A(); if(!a)break; const c=JSON.parse(JSON.stringify(a)); Object.assign(c,{id:uid(),ref:nextRef("a"),created:Date.now(),statut:"En stock",photo:false,pn:0,iaK:null,vintedUrl:"",reposts:0,dateEnLigne:"",dateVente:"",prixVente:"",frais:""}); ["vt","vh","vs","_ann","_porte"].forEach(k=>delete c[k]); db.articles.push(c); save(); toast(`${c.ref} créée`); openArt(c.id); render(); break }
     case "del-art": if(t.classList.contains("armed")){const a=A();db.articles=db.articles.filter(x=>x.id!==id);if(a)photoKeys(a).forEach(k=>Photos.del(k));save();closeSheet();render();toast("Pièce supprimée")}else{t.classList.add("armed");t.textContent="Appuie encore pour supprimer"} break;
     case "use-sug": { const i=$("#fPrix"); if(i){i.value=t.dataset.v; i.dispatchEvent(new Event("input",{bubbles:true}))} break }
     case "filter": ui.filter=id||"Tous"; ui.q=""; if(ui.view!=="stock")go("stock"); else render(); break;
@@ -2579,6 +2677,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",async e=>{
   if(e.target.id==="sort"){ui.sort=e.target.value;render()}
   if(e.target.id==="fMatiere"||e.target.id==="fLot") refreshSug();
+  if(e.target.id==="porteFile"&&e.target.files[0]){ const f=e.target.files[0], a=db.articles.find(x=>x.id===e.target.dataset.id); e.target.value=""; if(a) await porteAdd(a,f); return }
   if(e.target.id==="vtFiles"&&e.target.files[0]){ const fs=[...e.target.files].slice(0,12); e.target.value=""; vtImport(fs); return }
   if(e.target.id==="stFile"&&e.target.files[0]){ stSnap(); let first=-1; for(const f of [...e.target.files].slice(0,10)){ await stLoad(URL.createObjectURL(f)); if(ST.img){ const i=stAdd(ST.img); if(first<0) first=i } } if(first>=0) stSelect(first); e.target.value=""; $("#studioBody").innerHTML=studioHTML(); stDrawSoon(); return }
   if(e.target.id==="fPhotos"&&e.target.files[0]){ const files=[...e.target.files].slice(0,19); e.target.value=""; let ko=0; const lab=$("#phStrip").parentElement.querySelector(".lbl");
